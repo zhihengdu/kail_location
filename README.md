@@ -36,6 +36,39 @@
 
 ---
 
+## 收费限制已移除（免费开放）
+
+自 1.7.1 起，本项目已移除全部收费限制，所有模拟功能均可免费使用：
+
+- 无需登录、无需订阅、无次数限制：`auth/UsageManager.kt` 的 `canStartSimulation` / `consumeSimulation` 直接放行。
+- 原生注入层的发布签名校验已清空：`cpp/root/fakeloc_common.h` 中 `kReleaseSign` 置为空字符串，任意密钥签名的 APK 均可正常使用 Root 模式。
+- 登录 / 订阅（赞助）页面保留，但不再限制任何功能。
+
+### 自行构建与签名
+
+环境要求：JDK 21、Android SDK（platform 36、build-tools 36.0.0）、NDK 27.0.12077973 与 29.0.13846066、CMake 3.22.1。
+
+```bash
+# 主 App
+./gradlew :app:assembleRelease
+
+# Xposed 配套模块
+cd KailLocationXposed && ./gradlew :app:assembleRelease
+```
+
+产物为未签名 APK（`app/build/outputs/apk/release/app-release-unsigned.apk`），需使用项目根目录的 `release.keystore` 签名（口令见 `keystore.properties`，两者均不入库）：
+
+```bash
+zipalign -p -f 4 app-release-unsigned.apk aligned.apk
+apksigner sign --ks release.keystore --ks-key-alias kail \
+  --ks-pass pass:<密码> --key-pass pass:<密码> \
+  --out KailLocation.apk aligned.apk
+```
+
+> 后续升级版本必须复用同一 keystore 签名，否则无法覆盖安装。
+
+---
+
 ## 文档导航
 
 - [中文说明](README.md)
