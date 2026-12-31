@@ -1,6 +1,6 @@
 # 构建和测试记录
 
-尚未运行。日志按阶段存放在工作树内忽略的 `build/maintenance/`，不要提交本地路径和私钥。
+日志按阶段存放在工作树内忽略的 `build/maintenance/`，不要提交本地路径和私钥。
 
 - 2026-12-31 01:01 UTC `08589ee` IN_PROGRESS：`./gradlew --version` → `build/maintenance/gradle-version.log`。
 
@@ -20,3 +20,27 @@
 - 2026-12-31 01:06 UTC `tasks` DONE：退出码 0（仅命令执行，验收另记）。
 
 S06：任务枚举确认 `assembleDebug`、`testDebugUnitTest`、`lintDebug`、`assembleRelease` 存在。上游 Wrapper JAR 与 8.13 官方版本不同；已换为 Gradle 8.13 发行包中官方 Wrapper（与 gradle/gradle v8.13.0 API blob `9bbc975c742b298b441bfb90dbc124400a3751b9` 及官方 SHA-256 一致），锁定官方 -bin ZIP 的 distributionSha256Sum。仅做工具链检查，未宣称完整 APK 成功。
+
+- 2026-12-31 01:07 UTC `dca671c` IN_PROGRESS：`./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath` → `build/maintenance/dependencies.log`。
+
+- 2026-12-31 01:07 UTC `dependencies` FAILED：退出码 1（仅命令执行，验收另记）。
+
+S07 前置修复：使用 8.13 的 JAR 后，原脚本仍用新版 -jar，缺少 Main-Class，dependencies 在 Gradle 之前退出 1。由已校验的 8.13 WrapperMain 生成匹配的两平台脚本再测，不修改业务逻辑。
+
+- 2026-12-31 01:08 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain wrapper --gradle-version 8.13 --distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78 --network-timeout 60000 --no-validate-url` → `build/maintenance/wrapper.log`。
+
+- 2026-12-31 01:08 UTC `wrapper` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:17 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain help --task wrapper` → `build/maintenance/wrapper-help.log`。
+
+- 2026-12-31 01:17 UTC `wrapper-help` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:18 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain wrapper --gradle-version 8.13 --gradle-distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78 --network-timeout 60000 --no-validate-url` → `build/maintenance/wrapper-813.log`。
+
+- 2026-12-31 01:18 UTC `wrapper-813` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:18 UTC `dca671c` IN_PROGRESS：`./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath` → `build/maintenance/deps-813.log`。
+
+- 2026-12-31 01:18 UTC `deps-813` DONE：退出码 0（仅命令执行，验收另记）。
+
+S07 修复结果：`help --task wrapper` 确认参数是 `--gradle-distribution-sha256-sum`。用官方 8.13 JAR 生成配套脚本（bat 保持库内 LF）；生成时跳过 URL 请求，最终配置 `validateDistributionUrl=true`，ZIP 校验值及 JAR blob 未变。两个入口均改用 `org.gradle.wrapper.GradleWrapperMain`，macOS 实测依赖树退出 0 且无 FAILED、原后端/支付/地图或注入模块；Windows 仅静态核对。前两次失败已解决，不再重做 S06。

@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:07 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S07。
-- HEAD / 最近提交（写入前）：`08589eeeabe801a7f17adf7f1982163b39648c69 docs: record upstream and custom code differences`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（8 项，详见 git status）。
+- 更新时间：2026-12-31 01:19 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S07。
+- HEAD / 最近提交（写入前）：`dca671c5048fe5b1afd1572f80e5dc5da923b7be build: isolate the standalone Android target from upstream services and native modules`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（5 项，详见 git status）。
 - DONE：S01, S02, S03, S04, S05, S06。TODO：S08, S09, S10, S11, S12, S13。
 - 本阶段操作与验收：P0 本地业务与 UI（S06）：授权后支持定点、路线和本地记录，导航无商业依赖，能停止和恢复编辑。
-- 整体 / 阻塞 / 失败 / 最近构建：IN_PROGRESS；无未解决失败；Gradle 8.13 tasks 退出 0，尚未组装。
-- 下一条建议命令：`git status -sb && git log -2 --oneline`
+- 整体 / 阻塞 / 失败 / 最近构建：Wrapper 与依赖解析修复并验证，尚未组装；origin/main 与备份仍为 8cea53a，开发分支暂无远端及 CI 运行。
+- 下一条建议命令：`git status -sb && ls standalone/src/main`
 
 ## 检查点日志（UTC）
 
@@ -28,3 +28,27 @@
 - 2026-12-31 01:06 UTC `tasks` DONE：退出码 0（仅命令执行，验收另记）。
 
 - 2026-12-31 01:07 UTC `08589ee` → IN_PROGRESS S07：S06 配置根 Gradle、Wrapper、standalone 构建脚本与 Manifest，记录 D03–D06。S07 实现编辑、旧记录只读兼容、授权与服务生命周期。
+
+- 2026-12-31 01:07 UTC `dca671c` IN_PROGRESS：`./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath`，日志 `build/maintenance/dependencies.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:07 UTC `dependencies` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:08 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain wrapper --gradle-version 8.13 --distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78 --network-timeout 60000 --no-validate-url`，日志 `build/maintenance/wrapper.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:08 UTC `wrapper` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:17 UTC `dca671c` → IN_PROGRESS S07：复核两工作树、日志、提交及 CI；先修复脚本与官方 JAR 不匹配和参数错误，再核对依赖与实现 S07。
+
+- 2026-12-31 01:17 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain help --task wrapper`，日志 `build/maintenance/wrapper-help.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:17 UTC `wrapper-help` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:18 UTC `dca671c` IN_PROGRESS：`java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain wrapper --gradle-version 8.13 --gradle-distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78 --network-timeout 60000 --no-validate-url`，日志 `build/maintenance/wrapper-813.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:18 UTC `wrapper-813` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:18 UTC `dca671c` IN_PROGRESS：`./gradlew --console=plain :app:dependencies --configuration debugRuntimeClasspath`，日志 `build/maintenance/deps-813.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:18 UTC `deps-813` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:19 UTC `dca671c` → IN_PROGRESS S07：两项 FAILED 已查明并修复；继续实现本地业务，沿用 S06 隔离边界。
