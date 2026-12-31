@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:31 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S10。
-- HEAD / 最近提交（写入前）：`88f922cdcf3dc8fc48dc5bf24cf0e20881f30b05 test: cover route timing, durable history and free edition boundaries`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（10 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09。TODO：S11, S12, S13。
-- 本阶段操作与验收：P2 设备验证（S09）：有授权的测试设备时检查安装、授权、启动、编辑和重启；无环境记阻塞。
-- 整体 / 阻塞 / 失败 / 最近构建：本机两 APK、测试、Lint 及成品检查通过；未用真实设备。
-- 下一条建议命令：`adb devices && emulator -list-avds`
+- 更新时间：2026-12-31 01:48 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S11。
+- HEAD / 最近提交（写入前）：`4a6e737613ef51e5a11047ee60364ac84b7b1b59 fix: align GPS provider constants with SDK 36 and verify packaged manifests`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（2 项，详见 git status）。
+- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09, S10。TODO：S12, S13。
+- 本阶段操作与验收：P1 CI（S08）：开发分支可构建、可手动触发、仅上传 APK；核对 GitHub 实际状态。
+- 整体 / 阻塞 / 失败 / 最近构建：S10 临时 API 33 模拟器通过；无真机/旧版升级结论。GitHub Actions 已启用，开发分支未推送。
+- 下一条建议命令：`gh workflow list -R zhihengdu/kail_location --all`
 
 ## 检查点日志（UTC）
 
@@ -96,3 +96,14 @@
 - 2026-12-31 01:31 UTC `verify-type-s09` DONE：退出码 0（仅命令执行，验收另记）。
 
 - 2026-12-31 01:31 UTC `88f922c` → IN_PROGRESS S10：S09 两次失败已解决。S10 使用隔离的临时 API 33 AVD，仅操作测试实例，检查 Debug 安装、系统授权、定点/路线、停止和重开。
+
+- 2026-12-31 01:31 UTC `4a6e737` IN_PROGRESS：`avdmanager create avd -n kailFree33 -k system-images;android-33;google_apis;arm64-v8a -d pixel_5`，日志 `build/maintenance/avd-s10.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:31 UTC `avd-s10` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:32 UTC `4a6e737` IN_PROGRESS：`adb -s emulator-5586 install standalone/build/outputs/apk/debug/app-debug.apk`，日志 `build/maintenance/install-s10.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:32 UTC `install-s10` DONE：退出码 0（仅命令执行，验收另记）。
+- S10：通过 adb 验证独立模拟器 UI（am start -W、uiautomator dump / input、dumpsys location/services），仅使用测试坐标和系统弹窗/开发者选项；过程日志 `build/maintenance/ui-s10.log`。
+
+- 2026-12-31 01:48 UTC `4a6e737` → IN_PROGRESS S11：S10 完成，含系统界面授权、定点和循环、通知停止、合成旧数据只读及冷启动。S11 仅为开发分支建 APK 工作流，actionlint 后普通推送验证 GitHub 运行和手动入口；不改默认分支。

@@ -93,3 +93,21 @@ S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要
 |---|---:|---|
 |debug/app-debug.apk|9554053|`933906ff674674c05bcdb82bc0b03c42d85c33c1d6b2ca66b0e20c061dfcb61f`|
 |release/app-release-unsigned.apk|7023161|`6bdce6be4cbfe7c36860efb9933e6a0f3a2b3207503edb2e14478ef7c1d41df5`|
+
+- 2026-12-31 01:31 UTC `4a6e737` IN_PROGRESS：`avdmanager create avd -n kailFree33 -k system-images;android-33;google_apis;arm64-v8a -d pixel_5` → `build/maintenance/avd-s10.log`。
+
+- 2026-12-31 01:31 UTC `avd-s10` DONE：退出码 0（仅命令执行，验收另记）。
+- S10 临时 AVD：独立 ANDROID_AVD_HOME，`emulator -avd kailFree33 -port 5586 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect`，日志 `build/maintenance/emulator-s10.log`；只对该序列号做 UI 测试。
+
+- 2026-12-31 01:32 UTC `4a6e737` IN_PROGRESS：`adb -s emulator-5586 install standalone/build/outputs/apk/debug/app-debug.apk` → `build/maintenance/install-s10.log`。
+
+- 2026-12-31 01:32 UTC `install-s10` DONE：退出码 0（仅命令执行，验收另记）。
+
+## S10 设备检查（2026-12-31 UTC）
+
+仅新建 Android 13 (API 33) Google APIs arm64 模拟器，Debug 冷安装，`am start -W` 成功。按下列路径用 `uiautomator dump` / `input`、`dumpsys activity services` / `location` 核对，忽略目录内 `ui-s10.log` 保留测试记录。系统“关于设备”页不断刷新导致一次 dump 无法空闲，改用截图定位系统选项。应用测试断言退出 0，crash buffer 为空，模拟器关闭退出 0，临时 AVD 已删除。
+
+1. 未授权时空输入报错；填示例、保存、收藏、载入正常。通过系统弹窗选“仅使用时的大致位置”和通知。未启用开发者选项时系统设置可能直接返回，先在系统设置开启，再选本应用，回到前台才显示开始按钮。
+2. 两点路线播放时服务 `isForeground=true`，GPS 带 `mock` 标记，速度 1.4 m/s，坐标更新；到达终点后自动停止。重新启用循环，超过一周期仍回放，点停止后可编辑；两次均查到 `removed mock provider override`。
+3. 在新建 Debug 沙盒放入**合成** HistoryLocation.db v3 和 saved_routes，冷启动看到收藏和旧位置、旧路线（BD-09 39.915,116.404 → 约 39.90725,116.39138），旧记录仅有载入操作。载入单点，系统显示 mock、速度 0；切到桌面后用通知停止，覆盖已移除。编辑名称另存、确认删除该副本，重启仅保留预期三条、服务未重启；旧数据库和偏好 SHA-256 均未变。
+4. 未验证真机、其他 Android 版本、强杀/运行时撤权、真实旧版签名升级或真实旧库；这些不是本次模拟器通过项。无 Release 签名或上游模块测试。
