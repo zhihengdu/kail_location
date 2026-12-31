@@ -50,3 +50,13 @@ S07 修复结果：`help --task wrapper` 确认参数是 `--gradle-distribution-
 - 2026-12-31 01:23 UTC `compile-s07` DONE：退出码 0（仅命令执行，验收另记）。
 
 S07 仅编译 Debug Kotlin 和合并清单，退出 0；上游 Theme 和跨版本 Criteria 有弃用警告。清单为五项系统权限和 AndroidX 自有签名权限，无 INTERNET、后台或精确定位；自有服务不导出，AndroidX ProfileInstallReceiver 受 DUMP 保护。尚未运行应用。
+
+- 2026-12-31 01:24 UTC `adab548` IN_PROGRESS：`./gradlew --console=plain :app:testDebugUnitTest` → `build/maintenance/unit-s08.log`。
+
+- 2026-12-31 01:24 UTC `unit-s08` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:25 UTC `adab548` IN_PROGRESS：`python3 scripts/verify_free.py` → `build/maintenance/source-s08.log`。
+
+- 2026-12-31 01:25 UTC `source-s08` DONE：退出码 0（仅命令执行，验收另记）。
+
+S08：JUnit XML 7 + 5 = 12 例，失败/错误/跳过均为 0，覆盖输入及上下限、等待、速度、跨日期变更线、重复点与循环、写盘重开、收藏删除与容量、坏文件保护、旧路线异常及转换。JVM 仅用测试依赖 org.json，旧 SQLite 与系统服务不在此范围。`scripts/verify_free.py` 核对源码权限、两处共享目录文件集、敏感依赖及组件；代码审查确认无自动启动、导出服务或写旧库路径。`--apk` 在 S09 核对成品。

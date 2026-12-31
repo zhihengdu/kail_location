@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:24 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S08。
-- HEAD / 最近提交（写入前）：`bf5d0ebf5942b5876650cec95bc6f2bc7e3efb78 build: pair the Gradle 8.13 launchers with the verified wrapper`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（11 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06, S07。TODO：S09, S10, S11, S12, S13。
-- 本阶段操作与验收：P1 自动回归（S07）：有可执行的坐标、路线、持久化及边界检查；记录静态审查结果。
-- 整体 / 阻塞 / 失败 / 最近构建：S07 代码及资源编译通过，尚未跑单测和组装。
-- 下一条建议命令：`git status -sb && ls standalone/src/main/java/com/kail/location/free`
+- 更新时间：2026-12-31 01:26 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S09。
+- HEAD / 最近提交（写入前）：`adab548906031b33a144991fa5bf7bf3255e47ec feat: add offline route editing, user-authorized GPS playback and private history`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（4 项，详见 git status）。
+- DONE：S01, S02, S03, S04, S05, S06, S07, S08。TODO：S10, S11, S12, S13。
+- 本阶段操作与验收：P1 APK 验证（S08）：Debug、单测、Lint、Release 均有退出码；验证产物内容和签名。
+- 整体 / 阻塞 / 失败 / 最近构建：S08 JVM 12/12 与源边界通过，尚未验证 APK。
+- 下一条建议命令：`./gradlew --console=plain :app:assembleDebug`
 
 ## 检查点日志（UTC）
 
@@ -58,3 +58,13 @@
 - 2026-12-31 01:23 UTC `compile-s07` DONE：退出码 0（仅命令执行，验收另记）。
 
 - 2026-12-31 01:24 UTC `bf5d0eb` → IN_PROGRESS S08：S07 完成双语编辑、公开 GPS 测试提供器前台回放、独立历史和旧数据只读兼容；S08 增加离线逻辑、文件及构建边界回归。
+
+- 2026-12-31 01:24 UTC `adab548` IN_PROGRESS：`./gradlew --console=plain :app:testDebugUnitTest`，日志 `build/maintenance/unit-s08.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:24 UTC `unit-s08` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:25 UTC `adab548` IN_PROGRESS：`python3 scripts/verify_free.py`，日志 `build/maintenance/source-s08.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:25 UTC `source-s08` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:26 UTC `adab548` → IN_PROGRESS S09：S08 完成。S09 依次确认 Debug、单测（S08 同一源码）、Lint、Release 及双 APK 清单/DEX/签名，记录实际结果。
