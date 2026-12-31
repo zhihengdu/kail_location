@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:48 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S11。
-- HEAD / 最近提交（写入前）：`4a6e737613ef51e5a11047ee60364ac84b7b1b59 fix: align GPS provider constants with SDK 36 and verify packaged manifests`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（2 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09, S10。TODO：S12, S13。
-- 本阶段操作与验收：P1 CI（S08）：开发分支可构建、可手动触发、仅上传 APK；核对 GitHub 实际状态。
-- 整体 / 阻塞 / 失败 / 最近构建：S10 临时 API 33 模拟器通过；无真机/旧版升级结论。GitHub Actions 已启用，开发分支未推送。
-- 下一条建议命令：`gh workflow list -R zhihengdu/kail_location --all`
+- 更新时间：2026-12-31 01:58 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S13。
+- HEAD / 最近提交（写入前）：`d6cab8a43ecd053862627b882241e0cfd0fbc4b7 ci: validate the standalone Android build and upload only the two APKs`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（8 项，详见 git status）。
+- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12。TODO：无。
+- 本阶段操作与验收：P0 提交与推送（S12）：普通推送后 ls-remote 核对开发、备份及 main，未发版。
+- 整体 / 阻塞 / 失败 / 最近构建：本地构建、API 33 模拟器、GitHub push 52881634810 与 workflow_dispatch 52882218630 均通过。下一步提交双语说明并核对远端。
+- 下一条建议命令：`git status -sb && git diff --stat && git diff --cached --stat && git diff --check`
 
 ## 检查点日志（UTC）
 
@@ -113,3 +113,18 @@
 - 2026-12-31 01:48 UTC `workflow-s11` DONE：退出码 0（仅命令执行，验收另记）。
 
 - S11：actionlint 退出 0；GitHub Actions 已启用，默认分支 main 没有工作流。计划仅 `git push -u origin HEAD:refs/heads/develop/free-edition-20261231`，在 `build/maintenance/push-s11.log` 记输出，用 gh 跟踪实际运行，不推标签。
+- S11 首推 d6cab8a 退出 0，2026-12-31 UTC GitHub push run 52881634810 已启动，跟踪日志 `build/maintenance/ci-watch-s11.log`。
+
+- 2026-12-31 01:54 UTC `d6cab8a` IN_PROGRESS：`gh workflow run free-android.yml -R zhihengdu/kail_location --ref develop/free-edition-20261231`，日志 `build/maintenance/manual-s11.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:54 UTC `manual-s11` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:56 UTC `d6cab8a` → IN_PROGRESS S12：GitHub 已确认首推、权限和产物；手动触发返回 run 52882218630。S12 编写双语说明、升级风险、下轮同步及 main 对比，发版/合并不在授权范围。
+
+- 2026-12-31 01:58 UTC `d6cab8a` IN_PROGRESS：`python3 build/maintenance/check-docs.py`，日志 `build/maintenance/docs-s12.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:58 UTC `docs-s12` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:58 UTC `d6cab8a` → IN_PROGRESS S13：S12 双语说明、签名及兼容风险、下轮同步与 main 分叉审查完成。S13 仅普通快进推送开发分支，核对三分支 SHA、Actions 和两个工作树；维护收尾提交仅更新事实，不触发重复构建。
+
+- S13 待执行：`git -c push.followTags=false push origin HEAD:refs/heads/develop/free-edition-20261231`；日志 `build/maintenance/push-s13.log`，`gh run list` 和 `gh run watch --exit-status` 复核本次 README 推送的运行，日志 `build/maintenance/ci-final-watch.log`。

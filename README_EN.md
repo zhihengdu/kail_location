@@ -1,124 +1,48 @@
-# Kail Location
+# Kail Location Free
 
-> A spatial control deck for developers and professionals — route simulation, location simulation, navigation simulation, cadence simulation, virtual location, and NFC simulation.
+[中文](README.md) · [Build and test log](docs/maintenance/BUILD_AND_TEST.md) · [Feature matrix](docs/maintenance/FREE_EDITION_MATRIX.md)
 
-<p align="center">
-  <a href="https://www.kaillocation.com/">Download app</a>
-  ·
-  <a href="README.md">中文说明</a>
-</p>
+An independent Android test tool based on a [pinned upstream Kail Location revision](https://github.com/noellegazelle6/kail_location/tree/7c5116a266c5fb1d81c77e8b25a3aaba97717349), not an official upstream release. **Use only on devices you have permission to test.** Android marks the test locations as `mock`. GPS tests may affect other apps on the device.
 
-<p align="center">
-  <img alt="Language" src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" />
-  <img alt="UI" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" />
-  <img alt="Architecture" src="https://img.shields.io/badge/MVVM-111827?style=for-the-badge" />
-  <img alt="License" src="https://img.shields.io/badge/GPL--3.0-0F172A?style=for-the-badge" />
-</p>
+Hold a position or play a route with speed, per-point waits, looping and local favorites. **No account, subscription or usage quota is required.** The app has no Internet permission, payments, analytics, cloud sync, online map or navigation services. Root, Xposed, sandbox, step, camera, Wi-Fi, cell and NFC simulation are out of scope. The original projects, guides and screenshots remain for upstream comparison only.
 
----
+## Run a test
 
-## Core Modules
+1. Use Android 8.1 (API 27) or later. Build the debug APK locally or download `free-apks-*` from a successful **Actions → Free Android** run in this fork and extract `debug/app-debug.apk`. The unsigned release APK is not installable.
+2. In **Editor**, enter WGS84 points, **latitude first**, one `latitude, longitude[, wait seconds]` per line. Use a decimal point. One line holds the position until stopped. Multiple lines play in order:
 
-| Module | Capability |
-| --- | --- |
-| Route Simulation | Build and replay routes for location-related debugging. |
-| Location Simulation | Simulate device location in authorized environments for testing. |
-| Navigation Simulation | Emulate navigation flows to inspect route, heading, and state changes. |
-| Cadence Simulation | Generate cadence data for sensor-related debugging. |
-| Virtual Location | Provide virtual coordinates for location logic validation. |
-| NFC Simulation | NFC simulation for controlled debugging scenarios. |
+   ```text
+   31.2304, 121.4737, 1
+   31.23045, 121.47374, 2
+   ```
 
----
+3. Use up to 500 points, waits of 0–86400 whole seconds and speed of 0.1–100 m/s. After the final wait, a repeat jumps back to the start; otherwise playback ends. Coordinates are linearly interpolated without road matching. Distance and speed are approximate.
+4. Editing and saving work without permissions. To play, allow **approximate location** for the location foreground service and enable notifications. Enable device location and Developer options, then choose **Kail Location Free** under **Select mock location app**. If the settings screen immediately closes, check that Developer options are enabled first. Return to the app and tap **Start GPS test**.
+5. Tap **Stop** in the app or notification to resume editing. Deselect the mock location app after testing. Forced termination or permission revocation may prevent cleanup. Check the device settings and restart the test device if needed. Playback never starts automatically after a restart.
 
-## Download
+## Records and upgrades
 
-[app](https://www.kaillocation.com)
+- Saving or successfully sending the first point adds the entry to private, on-device history. Up to 100 entries are retained, protecting favorites first. Load to edit and save a copy, unfavorite or delete a record. The app does not read real tracks or send records to a server.
+- Only data already accessible in the same sandbox is displayed. Older WGS84 locations in `HistoryLocation.db` and BD-09 routes in `saved_routes` are read-only, up to 100 of each. Check the approximate BD-09 conversion before playback. No writes to the old database, online navigation migration or account import.
+- Version `1.7.2-free.1` (47). Debug uses `com.kail.location.debug` for side-by-side testing without access to the original app’s private data. Release uses `com.kail.location`. An in-place upgrade requires a matching independent signing certificate and a compatible version code. **Back up your data first. Do not uninstall an old app to resolve a signing mismatch.** CI debug keys can vary between runs. Physical devices and in-place upgrades have not been verified.
 
----
+## Build from source
 
-## Documentation
+Run at the repository root on `develop/free-edition-20261231`. Use JDK 21, Android SDK platform 36, Build Tools 36.0.0, Android command-line tools and Python 3. Set `JAVA_HOME` and `ANDROID_HOME` and put SDK command-line tools on PATH. The first build downloads dependencies. No map key, backend, NDK or release key is needed.
 
-- [中文说明](README.md)
-- [English README](README_EN.md)
-- [Developer Docs](docs/README.md) — architecture & development guides (Chinese)
-  - [Full Technical Doc](docs/项目技术文档.md) — architecture, run modes, call chains, native injection, Xposed
-  - [Baidu Map API Key](docs/baiduApiKey.md)
-
----
-
-
-## Tech Stack
-
-| Layer | Technology |
-| --- | --- |
-| Language | Kotlin |
-| UI | Jetpack Compose |
-| Architecture | MVVM |
-
-More features are under active development.
-
----
-
-## Usage Notice
-
-This software is intended only for developers or professionals performing lawful, authorized, and controlled debugging or testing.
-
-Feature requests and feedback are welcome via issues.
-
----
-
-## Usage Terms
-
-1. This software is only for developers or professionals to debug and test. It is strictly forbidden to use it for any infringing, illegal, or improper purposes, including but not limited to campus running, check-in/sign-in, ride-hailing, delivery services, or any other scenarios that may violate others' rights or break the law. You, the user, must bear all consequences and losses caused by such usage. This software and its author shall not be liable for any direct or indirect damages arising therefrom. The software reserves the right to restrict functionality for usage scenarios that are known to be infringing, harmful, or illegal.
-
-2. All permissions required by this software must be explicitly granted by you. You should fully understand the purpose and potential risks of each system permission, and decide by yourself whether to grant them.
-
-3. You, the user, must not perform reverse engineering, decompilation, disassembly, or repackaging and redistribution of this software. Such behavior constitutes infringement, and the author reserves the right to pursue legal responsibility.
-
-4. You, the user, must not use DIY, cracked, or modified versions of this software downloaded from the internet, nor use injection-based cracking or patching plugins targeting this software. Modified versions or plugin-injected versions may no longer be controllable, secure, or legal. All consequences and losses arising from such actions shall be borne solely by you, the user. This software and its author shall not be liable for any direct or indirect damages arising therefrom.
-
-5. This software itself does not contain viruses, trojans, or other malicious code that may damage user data. However, because this software can be downloaded and distributed over the network, the author cannot guarantee that copies obtained from non-official channels are free from infection, trojans, hacking tools, or other malicious code. This software and its author shall not be liable for any direct or indirect damages caused by such issues.
-
-6. Due to the diversity and complexity of hardware and software environments, the functions provided by this software cannot be guaranteed to work correctly in all circumstances or always meet your expectations. This software and its author shall not be liable for any direct or indirect damages arising therefrom.
-
----
-
-## FAQ
-
-https://www.kaillocation.com/faq.html
----
-
-## Contact
-
-- Telegram: https://t.me/kaillocation
-- Email: kailkali23143@gmail.com
-
----
-
-## References and Thanks
-
-- https://github.com/ZCShou/GoGoGo
-- https://github.com/Lerist/FakeLocation
-- https://github.com/ella8192/Portal
-- https://github.com/Hilaver/MockGPS
-- https://github.com/Acooldog/fuckschoolrun
-- https://github.com/ALEX5402/NewBlackbox
-- https://github.com/zensu357/Android-CamSwap-OpenSource
-
----
-
-## Support the Author
-
-<img width="538" height="397" alt="Donate QR" src="./assets/1767779394823.png" />
-
-```text
-0x549928ea1ab2407bcba7bdde7b6a62a6e5a68e08f9bbe798ed151cef086da883
+```sh
+sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+python3 scripts/verify_free.py --apk
 ```
 
----
+The root project maps `:app` to `standalone/` and shares only the upstream `geo` and `views/theme` source directories. Outputs:
 
-## License
+- `standalone/build/outputs/apk/debug/app-debug.apk`: debug-signed, for testing only.
+- `standalone/build/outputs/apk/release/app-release-unsigned.apk`: unsigned. Distributors with their own certificate can use Android Build Tools `zipalign`, `apksigner sign` and `apksigner verify` outside the repository. Never commit keys or passwords. CI neither signs the release APK nor publishes a release.
 
-This project is licensed under the GNU General Public License v3.0 (GPL-3.0).
+CI targets only this development branch. To trigger it manually use `gh workflow run free-android.yml -R zhihengdu/kail_location --ref develop/free-edition-20261231`. See the [maintenance handoff](docs/maintenance/AGENT_HANDOFF.md) and [upstream sync log](docs/maintenance/UPSTREAM_SYNC.md).
 
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fnoellegazelle6%2Fkail_location.svg?type=large&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2Fnoellegazelle6%2Fkail_location?ref=badge_large&issueType=license)
+## Credits and license
+
+Derived from [noellegazelle6/kail_location](https://github.com/noellegazelle6/kail_location). Thanks to the original author, contributors and [projects credited upstream](https://github.com/noellegazelle6/kail_location/blob/7c5116a266c5fb1d81c77e8b25a3aaba97717349/README_EN.md). See [custom changes](docs/maintenance/CUSTOM_CHANGES.md) and [decisions](docs/maintenance/DECISIONS.md). Licensed under [GNU GPL v3.0](LICENSE.txt).

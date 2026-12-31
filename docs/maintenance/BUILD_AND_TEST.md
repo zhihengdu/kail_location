@@ -115,3 +115,17 @@ S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要
 - 2026-12-31 01:48 UTC `5472158` IN_PROGRESS：`actionlint .github/workflows/free-android.yml` → `build/maintenance/workflow-s11.log`。
 
 - 2026-12-31 01:48 UTC `workflow-s11` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:54 UTC `d6cab8a` IN_PROGRESS：`gh workflow run free-android.yml -R zhihengdu/kail_location --ref develop/free-edition-20261231` → `build/maintenance/manual-s11.log`。
+
+- 2026-12-31 01:54 UTC `manual-s11` DONE：退出码 0（仅命令执行，验收另记）。
+
+## S11 GitHub Actions
+
+`actionlint` 0。首推 `d6cab8a` 退出 0，GitHub [push 52881634810](https://github.com/zhihengdu/kail_location/actions/runs/52881634810) 成功，`gh run watch --exit-status` 0，含 SDK 安装、单测、Lint、Debug 和 Release、成品脚本。下载核对 artifact `18295637601`（free-apks-1，保留 7 天）ZIP SHA-256 与 API 摘要 `ce74cacf48dd9efe7089bf8e04547fe0ba02300dc57e7221df013bfa268eebd0` 一致；归档仅 `debug/app-debug.apk` 与 `release/app-release-unsigned.apk`，非 Release。另用 gh 指定开发分支手动触发 [workflow_dispatch 52882218630](https://github.com/zhihengdu/kail_location/actions/runs/52882218630)，CLI 退出 0，`build/maintenance/ci-manual-watch.log` 跟踪运行结果。
+
+- 2026-12-31 01:58 UTC `d6cab8a` IN_PROGRESS：`python3 build/maintenance/check-docs.py` → `build/maintenance/docs-s12.log`。
+
+- 2026-12-31 01:58 UTC `docs-s12` DONE：退出码 0（仅命令执行，验收另记）。
+
+`52882218630` 已核对事件 `workflow_dispatch`、分支和 SHA，结论 success，watch 退出 0；无需修改默认分支。S12 本地复核 11 份文档相对链接、两份 README 中的任务、输出路径、版本和固定点，退出 0。本地日志包装脚本仅用来记录此次过程，不作为构建前提。

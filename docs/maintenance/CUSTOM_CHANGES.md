@@ -5,7 +5,7 @@
 |编号/类|旧需求与路径（均为 8cea53a）|新版位置及策略|必要性 / 状态 / 验证|
 |---|---|---|---|
 |C01 A|`.gitignore` 排除签名属性|`.gitignore` 继续忽略并补充证书格式|必要；DONE，核对规则|
-|C02 B|`README.md` 记录免费行为及本地签名|双语 README 与 BUILD_AND_TEST 重新按独立工程说明|必要；TODO|
+|C02 B|`README.md` 记录免费行为及本地签名|双语 README 与 BUILD_AND_TEST 重新按独立工程说明|必要；DONE，双语构建、签名与升级风险和实测结果已对照|
 |C03 E/F|`app/src/main/assets/inject.dex` 二进制变动（617984→617536 B）|不引入上游 assets；不能从二进制大小推断语义|无关；SKIPPED，已查二进制 diff|
 |C04 F|`app/src/main/cpp/root/fakeloc_common.h` 修改发布身份验证|不迁移，不删除上游完整性检查，不运行该原生组件|不需要；SKIPPED，核对差异|
 |C05 B|`app/src/main/java/com/kail/location/auth/UsageManager.kt` 本地功能免登录/免配额|`standalone/` 无商业客户端，入口仅检查平台授权；不返回虚假订阅或账号状态|必要；DONE，核对独立源码、合并清单及依赖树|

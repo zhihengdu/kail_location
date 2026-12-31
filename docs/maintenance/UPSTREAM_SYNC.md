@@ -38,3 +38,10 @@ origin 为 zhihengdu/kail_location，upstream 为 noellegazelle6/kail_location�
 ## 工程图与下一轮
 
 无 gitlink / Git 子模块。上游根 Gradle `:app` → `:NewBlackbox:Bcore`（Android library，ndk-build）→ `:NewBlackbox:black-reflection` 与注解处理器 `:NewBlackbox:compiler`，后者也依赖 black-reflection；NewBlackbox 目录为随仓库提供的源码。`KailLocationXposed/` 有自己的 settings、wrapper、`:app`，不是根子项目；它与原应用有运行期关联，并非独立版依赖。原主项目含 CMake、预编译地图 SDK、Room/KSP、Firebase、Compose。新增提交文件名及高置信度私钥模式检查未发现新签名材料。下轮从本次固定 SHA 比较，不能把当前 fork HEAD 或标签当新 merge-base 的替代品。
+
+## 交付分支和下次同步
+
+- 本轮基线始终为 `7c5116a266c5fb1d81c77e8b25a3aaba97717349`。`git diff 7c5116a..HEAD -- app KailLocationXposed NewBlackbox` 应为空；复核独立改动用 `git diff --stat 7c5116a..HEAD`。`git diff --stat main..HEAD` 是两个端点实际内容的差异，含上游 17 个提交和旧端独有定制的取舍；`git diff main...HEAD` 从共同祖先算，不等于端点差异。`git log --left-right --cherry-pick --oneline main...HEAD` 可逐个核对分叉。
+- 开发分支不是旧 main 的快进后继。不能直接用 main 的既有 PR 合并结果代替此次验证的树。若日后经授权要合入，先在单独集成分支审阅对两个端点的差异，重点检查 `.gitignore`、README、旧用量及原生校验、资产、构建图与 CI 的分支条件；不把旧端商业或原生变更重新带进目标，再完整回归。此次不改 main、不发布、不推标签。旧版随时可从现有备份只读查看，无需重建。
+- **仅下一次明确要求更新上游时**，先核对工作树/未提交文件、远端、备份和既有固定点，再查询 upstream 默认分支并 fetch，记录新旧完整 SHA。若相同则停止同步；若旧点不是新点的祖先，先人工审查历史改写；否则逐条检查 `git log --reverse --oneline <old>..<new>`、`git diff --stat <old>..<new>`，重点审查两处共享目录、Wrapper、版本目录和权限/依赖变化。
+- 新一轮用隔离分支集成，保留独立入口、只读兼容、许可和构建边界；更新固定点、工作流分支与文档，重跑 README 的构建、成品检查及设备回归后才可推送。不在本轮回放既有 upstream commit，不对 main 做 reset、rebase 或强制推送。
