@@ -111,3 +111,7 @@ S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要
 2. 两点路线播放时服务 `isForeground=true`，GPS 带 `mock` 标记，速度 1.4 m/s，坐标更新；到达终点后自动停止。重新启用循环，超过一周期仍回放，点停止后可编辑；两次均查到 `removed mock provider override`。
 3. 在新建 Debug 沙盒放入**合成** HistoryLocation.db v3 和 saved_routes，冷启动看到收藏和旧位置、旧路线（BD-09 39.915,116.404 → 约 39.90725,116.39138），旧记录仅有载入操作。载入单点，系统显示 mock、速度 0；切到桌面后用通知停止，覆盖已移除。编辑名称另存、确认删除该副本，重启仅保留预期三条、服务未重启；旧数据库和偏好 SHA-256 均未变。
 4. 未验证真机、其他 Android 版本、强杀/运行时撤权、真实旧版签名升级或真实旧库；这些不是本次模拟器通过项。无 Release 签名或上游模块测试。
+
+- 2026-12-31 01:48 UTC `5472158` IN_PROGRESS：`actionlint .github/workflows/free-android.yml` → `build/maintenance/workflow-s11.log`。
+
+- 2026-12-31 01:48 UTC `workflow-s11` DONE：退出码 0（仅命令执行，验收另记）。

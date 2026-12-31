@@ -107,3 +107,9 @@
 - S10：通过 adb 验证独立模拟器 UI（am start -W、uiautomator dump / input、dumpsys location/services），仅使用测试坐标和系统弹窗/开发者选项；过程日志 `build/maintenance/ui-s10.log`。
 
 - 2026-12-31 01:48 UTC `4a6e737` → IN_PROGRESS S11：S10 完成，含系统界面授权、定点和循环、通知停止、合成旧数据只读及冷启动。S11 仅为开发分支建 APK 工作流，actionlint 后普通推送验证 GitHub 运行和手动入口；不改默认分支。
+
+- 2026-12-31 01:48 UTC `5472158` IN_PROGRESS：`actionlint .github/workflows/free-android.yml`，日志 `build/maintenance/workflow-s11.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:48 UTC `workflow-s11` DONE：退出码 0（仅命令执行，验收另记）。
+
+- S11：actionlint 退出 0；GitHub Actions 已启用，默认分支 main 没有工作流。计划仅 `git push -u origin HEAD:refs/heads/develop/free-edition-20261231`，在 `build/maintenance/push-s11.log` 记输出，用 gh 跟踪实际运行，不推标签。
