@@ -44,3 +44,9 @@ S07 前置修复：使用 8.13 的 JAR 后，原脚本仍用新版 -jar，缺少
 - 2026-12-31 01:18 UTC `deps-813` DONE：退出码 0（仅命令执行，验收另记）。
 
 S07 修复结果：`help --task wrapper` 确认参数是 `--gradle-distribution-sha256-sum`。用官方 8.13 JAR 生成配套脚本（bat 保持库内 LF）；生成时跳过 URL 请求，最终配置 `validateDistributionUrl=true`，ZIP 校验值及 JAR blob 未变。两个入口均改用 `org.gradle.wrapper.GradleWrapperMain`，macOS 实测依赖树退出 0 且无 FAILED、原后端/支付/地图或注入模块；Windows 仅静态核对。前两次失败已解决，不再重做 S06。
+
+- 2026-12-31 01:23 UTC `bf5d0eb` IN_PROGRESS：`./gradlew --console=plain :app:compileDebugKotlin` → `build/maintenance/compile-s07.log`。
+
+- 2026-12-31 01:23 UTC `compile-s07` DONE：退出码 0（仅命令执行，验收另记）。
+
+S07 仅编译 Debug Kotlin 和合并清单，退出 0；上游 Theme 和跨版本 Criteria 有弃用警告。清单为五项系统权限和 AndroidX 自有签名权限，无 INTERNET、后台或精确定位；自有服务不导出，AndroidX ProfileInstallReceiver 受 DUMP 保护。尚未运行应用。

@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:19 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S07。
-- HEAD / 最近提交（写入前）：`dca671c5048fe5b1afd1572f80e5dc5da923b7be build: isolate the standalone Android target from upstream services and native modules`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（5 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06。TODO：S08, S09, S10, S11, S12, S13。
-- 本阶段操作与验收：P0 本地业务与 UI（S06）：授权后支持定点、路线和本地记录，导航无商业依赖，能停止和恢复编辑。
-- 整体 / 阻塞 / 失败 / 最近构建：Wrapper 与依赖解析修复并验证，尚未组装；origin/main 与备份仍为 8cea53a，开发分支暂无远端及 CI 运行。
-- 下一条建议命令：`git status -sb && ls standalone/src/main`
+- 更新时间：2026-12-31 01:24 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S08。
+- HEAD / 最近提交（写入前）：`bf5d0ebf5942b5876650cec95bc6f2bc7e3efb78 build: pair the Gradle 8.13 launchers with the verified wrapper`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（11 项，详见 git status）。
+- DONE：S01, S02, S03, S04, S05, S06, S07。TODO：S09, S10, S11, S12, S13。
+- 本阶段操作与验收：P1 自动回归（S07）：有可执行的坐标、路线、持久化及边界检查；记录静态审查结果。
+- 整体 / 阻塞 / 失败 / 最近构建：S07 代码及资源编译通过，尚未跑单测和组装。
+- 下一条建议命令：`git status -sb && ls standalone/src/main/java/com/kail/location/free`
 
 ## 检查点日志（UTC）
 
@@ -52,3 +52,9 @@
 - 2026-12-31 01:18 UTC `deps-813` DONE：退出码 0（仅命令执行，验收另记）。
 
 - 2026-12-31 01:19 UTC `dca671c` → IN_PROGRESS S07：两项 FAILED 已查明并修复；继续实现本地业务，沿用 S06 隔离边界。
+
+- 2026-12-31 01:23 UTC `bf5d0eb` IN_PROGRESS：`./gradlew --console=plain :app:compileDebugKotlin`，日志 `build/maintenance/compile-s07.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:23 UTC `compile-s07` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:24 UTC `bf5d0eb` → IN_PROGRESS S08：S07 完成双语编辑、公开 GPS 测试提供器前台回放、独立历史和旧数据只读兼容；S08 增加离线逻辑、文件及构建边界回归。
