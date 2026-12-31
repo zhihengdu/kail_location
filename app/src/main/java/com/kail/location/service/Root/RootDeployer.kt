@@ -7,12 +7,12 @@ import android.os.IBinder
 import android.os.Parcel
 import androidx.preference.PreferenceManager
 import com.kail.location.inject.utils.RootControlPaths
-import com.kail.location.inject.utils.ServiceManagerBridge
 import com.kail.location.utils.KailLog
 import com.kail.location.utils.ShellUtils
 import com.kail.location.utils.SimulationDiagnostics
 import com.kail.location.viewmodels.SettingsViewModel
 import java.io.File
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 /**
@@ -49,6 +49,7 @@ object RootDeployer {
     const val NATIVE_HOOK_SO = "libkail_native_hook.so"
     const val INJECTOR_BIN = "kail_inject"
     private const val INJECTION_STATE_FILE = "$RUNTIME_DIR/injection_state.txt"
+    private const val ZYGOTE_STATE_FILE = "$RUNTIME_DIR/zygote_state.txt"
     private const val BOOTSTRAP_STATE_FILE = "$RUNTIME_DIR/injectdex_state.txt"
     private const val RUNTIME_FAKELOC_INIT_LOG = "$RUNTIME_DIR/fakeloc_init.log"
     private const val RUNTIME_LHOOKER_INIT_LOG = "$RUNTIME_DIR/lhooker_init.log"
@@ -87,17 +88,17 @@ object RootDeployer {
             return@synchronized false
         }
 
-        // ── 1. 版本化文件缺失或过期 → 全量重部署 ──
+        // ── 1. 内容已过期（某文件缺了/内容哈希不一致）→ 清空两个目录后全量重部署 ──
         if (!isInjectionStaged(context)) {
-            val v = currentAppVersionCode(context)
-            KailLog.i(null, TAG, "ensureBaseline: deploying version $v")
+            val h = currentDeployHash(context)
+            KailLog.i(null, TAG, "ensureBaseline: deploying toolchain hash=$h")
             resetDeployDirs()
             syncInjectLogMarkers(context)
             deployNativeHookLib(context)
             deployInjectorBin(context)
             deployFakelocLibs(context)
             deployDexPayload(context)
-            KailLog.i(null, TAG, "ensureBaseline: full deploy complete (version $v)")
+            KailLog.i(null, TAG, "ensureBaseline: full deploy complete (hash=$h)")
         } else {
             // Files are current — keep inject.dex atomically in sync for
             // per-app injection (which loads the dex on every hookApplication).
@@ -115,7 +116,32 @@ object RootDeployer {
                 if (bootstrapInjection(context)) markSystemServerInjectionCurrent(context)
             }.onFailure { KailLog.w(null, TAG, "bootstrapInjection: ${it.message}") }
         }
+
+        // ── 3. Zygote 注入：在 zygote 里预装 AppProcessHook 链，本开机后续 fork
+        //         的 App 进程自动继承；与 system_server 注入相互独立。 ──
+        ensureZygoteInjection(context)
         return@synchronized true
+    }
+
+    /**
+     * 幂等的 zygote 注入：同一开机已注入（boot+版本匹配）则跳过，否则执行
+     * [injectZygote]。[diag] 非空时把结果写入诊断步骤。
+     */
+    private fun ensureZygoteInjection(context: Context, diag: SimulationDiagnostics? = null) {
+        if (isZygoteInjectionCurrent(context)) {
+            KailLog.i(null, TAG, "ensureBaseline: zygote injection already current this boot; skip ptrace")
+            diag?.step("zygote 注入", true, "同一开机已注入过（boot+版本匹配），跳过重复 ptrace")
+            return
+        }
+        val ok = runCatching { injectZygote(context) }.getOrElse {
+            KailLog.w(null, TAG, "injectZygote: ${it.message}")
+            false
+        }
+        diag?.step(
+            "zygote 注入", ok,
+            if (ok) "libfakeloc_initzygote -> zygote 进程 Inject ok，后续 fork 的 App 自动继承 hook"
+            else "注入失败（详情见 KailLog）"
+        )
     }
 
     /**
@@ -140,6 +166,7 @@ object RootDeployer {
         if (isSystemServerInjectionEffective(context)) {
             diag.step("system_server 注入活性", true, "控制线程 ack 心跳正常，跳过重新注入")
             diag.step("ptrace 注入 system_server", true, "同一开机/system_server PID 已注入过，跳过部署和重复 ptrace")
+            ensureZygoteInjection(context, diag)
             return@synchronized true
         }
         diag.step("system_server 注入活性", false, "控制线程无响应或注入标记失效，强制重新注入")
@@ -168,6 +195,7 @@ object RootDeployer {
         }
         if (injected) markSystemServerInjectionCurrent(context)
         diag.step("ptrace 注入 system_server", injected, injectDetail)
+        ensureZygoteInjection(context, diag)
         return@synchronized injected
     }
 
@@ -249,46 +277,14 @@ object RootDeployer {
     }
 
     fun bootstrapInjectionVerbose(context: Context?): Pair<Boolean, String> {
-        // 读取"注入期间临时改宽容模式"开关。
-        //   - 开启：注入前 setenforce 0；finally 里 setenforce 1 还原。
-        //   - 关闭：完全不动 SELinux（既不切宽容，也不强制切回 Enforcing），
-        //     保持系统原本状态。注入若因 SELinux 阻塞会失败，但行为上更"安静"，
-        //     不会对系统做任何全局副作用。
-        // context 为 null 时（外部直接调无参 bootstrapInjectionVerbose()）按"关闭"处理。
-        val selinuxPermissiveDuringInject = context?.let {
-            runCatching {
-                PreferenceManager.getDefaultSharedPreferences(it)
-                    .getBoolean(SettingsViewModel.KEY_SELINUX_PERMISSIVE, false)
-            }.getOrDefault(false)
-        } ?: false
-        // 会话宽容（模拟开始→停止）：ServiceGoRoot.onStartCommand 已把系统切成
-        // Permissive，且由 onDestroy 负责恢复 Enforcing。此时注入窗口结束后
-        // 绝不能 setenforce 1 把会话宽容打断（否则后续 App 侧 find/binder 又
-        // 被 SELinux 拦截），因此 finally 只恢复非会话宽容的"注入窗口"模式。
-        val sessionPermissive = selinuxPermissiveDuringInject
-        var prevEnforce: String? = null
+        // 不改动 SELinux：不 setenforce 0，也不 setenforce 1，保持系统原本状态。
         return try {
             if (!ShellUtils.hasRoot()) return false to "su 不可用（未授权 ROOT）"
-            if (selinuxPermissiveDuringInject) {
-                // Temporarily drop SELinux to permissive for the injection window only.
-                // Android 15 sepolicy denies system_server execute/map on system_file,
-                // so the remote dlopen() of /data/kail-loc/libfakeloc_init_*.so silently
-                // fails (remote base = 0 -> doRunRemote = 0 -> "doRun resolve failed").
-                // The finally block restores enforcing immediately after kail_inject
-                // returns, so the permissive window is only ~the ptrace duration.
-                // Already-mapped .so segments stay loaded after we flip back.
-                prevEnforce = ShellUtils.executeCommand("getenforce").trim()
-                ShellUtils.executeCommand("setenforce 0")
-                KailLog.i(null, TAG, "bootstrapInjection: SELinux $prevEnforce -> Permissive (injection window, opt-in)")
-            } else {
-                KailLog.i(null, TAG, "bootstrapInjection: SELinux passthrough (permissive switch off)")
-            }
             val injector: File
             val initLoader: File
             if (context != null) {
-                val v = currentAppVersionCode(context)
-                injector = File(STAGING_DIR, "kail_inject_v${v}")
-                initLoader = File(FAKELOC_DIR, "libfakeloc_init_v${v}.so")
+                injector = File(STAGING_DIR, INJECTOR_BIN)
+                initLoader = File(FAKELOC_DIR, "libfakeloc_init.so")
             } else {
                 injector = File(STAGING_DIR, INJECTOR_BIN)
                 initLoader = File(FAKELOC_DIR, "libfakeloc_init.so")
@@ -343,15 +339,7 @@ object RootDeployer {
             KailLog.w(null, TAG, "bootstrapInjection: Xposed 桥接也不可用")
             false to "ptrace 注入失败（$ptraceDetail），Xposed 桥接也不可用"
         } finally {
-            // 会话宽容模式：注入窗口结束时不恢复 Enforcing（由 ServiceGoRoot 的
-            // onDestroy 统一恢复），否则后续模拟调用又会被 SELinux 拦截。
-            if (selinuxPermissiveDuringInject && !sessionPermissive) {
-                rootCmd("setenforce 1")
-                val nowEnforce = rootCmd("getenforce").trim()
-                KailLog.i(null, TAG, "bootstrapInjection: SELinux restored -> $nowEnforce (was $prevEnforce before inject)")
-            } else if (selinuxPermissiveDuringInject) {
-                KailLog.i(null, TAG, "bootstrapInjection: SELinux stays permissive for the mock session (restored at service stop)")
-            }
+            // 不改动 SELinux。
         }
     }
 
@@ -377,6 +365,12 @@ object RootDeployer {
                 "chmod 666 \"\$f\"; " +
                 "chcon u:object_r:system_data_file:s0 \"\$f\" 2>/dev/null || true; " +
                 "done",
+            timeoutMs = 1500L
+        )
+        // 删除历史版本按 versionName 生成的 location_control_*.txt / ack 残留
+        // （现在是固定文件名 location_control.txt，见 RootControlPaths）。
+        rootCmd(
+            "rm -f $RUNTIME_DIR/location_control_*.txt $RUNTIME_DIR/location_control_ack_*.txt 2>/dev/null || true",
             timeoutMs = 1500L
         )
     }
@@ -406,7 +400,7 @@ object RootDeployer {
         KailLog.i(null, TAG, "tryXposedBridge: key exchanged")
 
         // Step 2: call load_dex
-        val dexPath = File(FAKELOC_DIR, "libfakeloc_v${currentAppVersionCode(ctx)}.so").absolutePath
+        val dexPath = File(FAKELOC_DIR, "libfakeloc.so").absolutePath
         val className = "com.kail.location.inject.fakelocation.InjectDex"
         val nativeLibDir = FAKELOC_DIR
         val loadOk = runCatching {
@@ -495,11 +489,10 @@ object RootDeployer {
      */
     fun injectAppProcess(context: Context, processName: String): Boolean {
         if (!ShellUtils.hasRoot()) return false
-        val v = currentAppVersionCode(context)
-        val injector = File(STAGING_DIR, "kail_inject_v${v}")
+        val injector = File(STAGING_DIR, INJECTOR_BIN)
         // libfakeloc_apphook.so -> InjectDex.hookApplication (installs the
         // per-process hooks, including PhoneInterfaceManagerHook for phone).
-        val appLoader = File(FAKELOC_DIR, "libfakeloc_apphook_v${v}.so")
+        val appLoader = File(FAKELOC_DIR, "libfakeloc_apphook.so")
         if (!injector.exists() || !appLoader.exists()) {
             KailLog.e(null, TAG, "injectAppProcess: injector or apphook loader missing")
             return false
@@ -516,13 +509,126 @@ object RootDeployer {
         // enumerating the package's exact-cmdline PIDs and injecting each by
         // PID (-p) until one succeeds.
         KailLog.w(null, TAG, "injectAppProcess: by-name failed for $processName; trying per-PID fallback")
-        for (pid in exactCmdlinePids(processName)) {
+        for (pid in resolveProcessPids(processName)) {
             val pidCmd = "${injector.absolutePath} -p $pid -l ${appLoader.absolutePath} -n com.kail.location"
             val pidOut = rootCmd(pidCmd, ROOT_INJECT_TIMEOUT_MS)
             KailLog.i(null, TAG, "kail_inject ($processName pid=$pid) -> $pidOut")
             if (pidOut.contains("Inject ok")) return true
         }
         return false
+    }
+
+    /**
+     * Resolve a process's PIDs for the per-PID injection fallback.
+     *
+     * 优先用 `pidof`：按进程名精确匹配、毫秒级返回，覆盖绝大多数情况。只有 `pidof`
+     * 拿不到时才退回 `exactCmdlinePids` 的 /proc cmdline 扫描——那个 shell 循环在进程多
+     * 或系统繁忙时容易超过 15s 超时（之前 app-hook 注入失败的元凶）。
+     */
+    private fun resolveProcessPids(processName: String): List<Int> {
+        val pids = LinkedHashSet<Int>()
+        runCatching {
+            rootCmd("pidof $processName 2>/dev/null", 3000L).trim()
+                .split(Regex("\\s+"))
+                .mapNotNull { it.toIntOrNull() }
+                .forEach { pids.add(it) }
+        }
+        if (pids.isNotEmpty()) return pids.toList()
+        return exactCmdlinePids(processName)
+    }
+
+    /**
+     * Inject libfakeloc_initzygote into the zygote process, so the hook chain
+     * (InjectDex.initZygote -> AppProcessHook.hook on handleBindApplication)
+     * is inherited by every subsequently forked app process — no per-app
+     * ptrace needed after a reboot.
+     *
+     * Targets the zygote flavor matching the device's primary ABI
+     * (zygote64 on 64-bit devices), driven by PID (-p) which bypasses the
+     * injector's exact-cmdline name match. The zygote injection is independent
+     * of the system_server one; it may run even if the latter failed.
+     */
+    fun injectZygote(context: Context): Boolean {
+        if (!ShellUtils.hasRoot()) return false
+        val injector = File(STAGING_DIR, INJECTOR_BIN)
+        val zygoteLoader = File(FAKELOC_DIR, "libfakeloc_initzygote.so")
+        if (!injector.exists() || !zygoteLoader.exists()) {
+            KailLog.e(null, TAG, "injectZygote: injector or zygote loader missing")
+            return false
+        }
+        // The injector and the loader are deployed for the device's primary ABI
+        // only, so target the matching zygote flavor (zygote64 on 64-bit
+        // devices). PTRACE across bitness would corrupt regs reads.
+        val name = zygoteProcessName()
+        val pid = findZygotePid(name) ?: run {
+            KailLog.w(null, TAG, "injectZygote: no $name process found")
+            return false
+        }
+        val cmd = "${injector.absolutePath} -Z -p $pid -l ${zygoteLoader.absolutePath} -n com.kail.location"
+        val out = rootCmd(cmd, ROOT_INJECT_TIMEOUT_MS)
+        KailLog.i(null, TAG, "kail_inject ($name pid=$pid) -> $out")
+        if (!out.contains("Inject ok")) {
+            KailLog.w(null, TAG, "injectZygote: failed: $out")
+            return false
+        }
+        markZygoteInjectionCurrent(context, listOf(pid))
+        return true
+    }
+
+    private fun findZygotePid(name: String): String? {
+        return rootCmd("pidof $name 2>/dev/null", 1500L).trim()
+            .split(Regex("\\s+"))
+            .firstOrNull { it.isNotBlank() && it.all(Char::isDigit) }
+    }
+
+    private fun isZygoteInjectionCurrent(context: Context): Boolean {
+        val raw = rootCmd("cat $ZYGOTE_STATE_FILE 2>/dev/null", 1500L).trim()
+        if (raw.isBlank()) return false
+        val values = raw.lineSequence().mapNotNull { line ->
+            val index = line.indexOf('=')
+            if (index <= 0) null else line.substring(0, index) to line.substring(index + 1)
+        }.toMap()
+        val boot = values["kernel_btime_sec"]?.toLongOrNull() ?: return false
+        val deployHash = values["deploy_hash"]?.trim() ?: return false
+        val recordedPids = values["zygote_pid"]?.trim()?.split(",")?.map { it.trim() }.orEmpty()
+        val currentHash = currentDeployHash(context)
+        val current = boot > 0 &&
+            boot == kernelBootTimeSec() &&
+            deployHash.isNotEmpty() &&
+            deployHash == currentHash &&
+            recordedPids.isNotEmpty() &&
+            recordedPids.any { it == findZygotePid(zygoteProcessName()) }
+        if (!current) {
+            KailLog.i(
+                null, TAG,
+                "zygote state stale: state=$values boot=$boot hash=$deployHash currentHash=$currentHash " +
+                    "currentZygote=${findZygotePid(zygoteProcessName())} recorded=${recordedPids.joinToString(",")}"
+            )
+        }
+        return current
+    }
+
+    /** zygote 进程名：按设备主 ABI 匹配（与 [injectZygote] 一致）。 */
+    private fun zygoteProcessName(): String =
+        if (preferredAbi() == "arm64-v8a" || preferredAbi() == "x86_64") "zygote64" else "zygote"
+
+    private fun markZygoteInjectionCurrent(context: Context, zygotePids: List<String>) {
+        if (zygotePids.isEmpty()) return
+        val boot = kernelBootTimeSec()
+        if (boot <= 0) return
+        val deployHash = currentDeployHash(context)
+        val payload = "kernel_btime_sec=$boot\n" +
+            "zygote_pid=${zygotePids.joinToString(",")}\n" +
+            "deploy_hash=$deployHash\n" +
+            "wallclock_ms=${System.currentTimeMillis()}\n"
+        rootCmd(
+            "printf '%s' ${shellQuote(payload)} > $ZYGOTE_STATE_FILE && " +
+                "chmod 666 $ZYGOTE_STATE_FILE && chcon u:object_r:system_data_file:s0 $ZYGOTE_STATE_FILE 2>/dev/null || true"
+        )
+        KailLog.i(
+            null, TAG,
+            "zygote injection marked current: boot=$boot pids=${zygotePids.joinToString(",")} hash=$deployHash"
+        )
     }
 
     /**
@@ -551,20 +657,27 @@ object RootDeployer {
 
     /**
      * Side-effect free check for whether the ptrace-injection prerequisites
-     * have already been staged on disk.
+     * have already been staged on disk. 现场取哈希对比：每个关键文件与 APK 内源
+     * 的内容 md5 一致才算就绪；任一不一致 → 全量重部署。
      */
     fun isInjectionStaged(context: Context): Boolean {
-        val v = currentAppVersionCode(context)
-        if (!File(FAKELOC_DIR, "libfakeloc_v${v}.so").exists()) return false
-        if (!File(FAKELOC_DIR, "libfakeloc_init_v${v}.so").exists()) return false
-        if (!File(STAGING_DIR, "kail_inject_v${v}").exists()) return false
+        val checks = listOf(
+            "$FAKELOC_DIR/libfakeloc.so" to payloadHash(context),
+            "$FAKELOC_DIR/libfakeloc_init.so" to deployHash(context, "libfakeloc_init.so"),
+            "$FAKELOC_DIR/libfakeloc_initzygote.so" to deployHash(context, "libfakeloc_initzygote.so"),
+            "$STAGING_DIR/$INJECTOR_BIN" to deployHash(context, "libkail_inject.so")
+        )
+        for ((path, expected) in checks) {
+            if (expected.isEmpty()) return false
+            if (fileMd5OnDevice(path) != expected) return false
+        }
         return true
     }
 
     private data class InjectionState(
         val bootTimeSec: Long,
         val systemServerPid: String,
-        val appVersionName: String
+        val deployHash: String
     )
 
     // ------------------------------------------------------------------
@@ -572,18 +685,18 @@ object RootDeployer {
     // ------------------------------------------------------------------
 
     fun deployNativeHookLib(context: Context): Boolean {
-        val v = currentAppVersionCode(context)
         val src = File(context.applicationInfo.nativeLibraryDir, NATIVE_HOOK_SO)
-        val versionedDst = File(STAGING_DIR, "libkail_native_hook_v${v}.so")
+        val versionedDst = File(STAGING_DIR, NATIVE_HOOK_SO)
         val ok = copyAndChmod(context, src, "lib/${preferredAbi()}/$NATIVE_HOOK_SO", versionedDst)
-        // Also stage a version-scoped copy under FAKELOC_DIR so it can be
-        // System.load()ed from inside system_server by the inject. Never
-        // overwrite an existing copy for the same version: system_server may
-        // already have it mapped and executing in SensorService, and truncating
-        // that file is enough to crash the process on the next page fault.
+        // Also stage a copy under FAKELOC_DIR so it can be System.load()ed from
+        // inside system_server by the inject. system_server may already have the
+        // file mapped, so only write it when missing/stale (hash mismatch) —
+        // truncating a mapped file crashes the process on the next page fault.
         runCatching {
-            val fakelocDst = File(FAKELOC_DIR, nativeHookSoName(context))
-            if (!fakelocDst.exists() || fakelocDst.length() <= 0L) {
+            val fakelocDst = File(FAKELOC_DIR, NATIVE_HOOK_SO)
+            val expected = deployHash(context, NATIVE_HOOK_SO)
+            val current = fileMd5OnDevice(fakelocDst.absolutePath)
+            if (fakelocDst.length() <= 0L || expected.isNotEmpty() && current != expected) {
                 rootCmd("cp -f ${versionedDst.absolutePath} ${fakelocDst.absolutePath}", ROOT_COPY_TIMEOUT_MS)
                 rootCmd("chmod 644 ${fakelocDst.absolutePath}")
                 rootCmd("chcon u:object_r:system_file:s0 ${fakelocDst.absolutePath} 2>/dev/null || true")
@@ -596,9 +709,8 @@ object RootDeployer {
 
     fun deployInjectorBin(context: Context): Boolean {
         val abi = preferredAbi()
-        val v = currentAppVersionCode(context)
         val src = File(context.applicationInfo.nativeLibraryDir, "libkail_inject.so")
-        val versioned = File(STAGING_DIR, "${INJECTOR_BIN}_v${v}")
+        val versioned = File(STAGING_DIR, INJECTOR_BIN)
         val ok = copyAndChmod(context, src, "lib/$abi/libkail_inject.so", versioned)
         if (ok) rootCmd("chmod 755 ${versioned.absolutePath}")
         return ok
@@ -640,11 +752,9 @@ object RootDeployer {
     fun deployFakelocLibs(context: Context): Boolean {        var initLoader = false
         val abi = preferredAbi()
         val isArm64 = abi == "arm64-v8a"
-        val v = currentAppVersionCode(context)
         for (name in FAKELOC_LIBS) {
             val src = File(context.applicationInfo.nativeLibraryDir, name)
-            val versionedName = versionedName(name, v)
-            val versioned = File(FAKELOC_DIR, versionedName)
+            val versioned = File(FAKELOC_DIR, name)
             val ok = copyAndChmod(context, src, "lib/$abi/$name", versioned)
             if (ok && name == "libfakeloc_init.so") initLoader = true
 
@@ -654,8 +764,7 @@ object RootDeployer {
             // succeeds regardless of which path it picks first.
             if (ok && isArm64 && !name.contains("64.so")) {
                 val sixtyFour = name.replace(".so", "64.so")
-                val sixtyFourVersioned = versionedName(sixtyFour, v)
-                val mirror = File(FAKELOC_DIR, sixtyFourVersioned)
+                val mirror = File(FAKELOC_DIR, sixtyFour)
                 rootCmd("cp -f ${versioned.absolutePath} ${mirror.absolutePath}", ROOT_COPY_TIMEOUT_MS)
                 rootCmd("chmod 777 ${mirror.absolutePath}")
                 rootCmd("chcon u:object_r:system_file:s0 ${mirror.absolutePath} 2>/dev/null || true")
@@ -664,8 +773,7 @@ object RootDeployer {
             // engine; mirror the freshly deployed liblhooker.so under that name
             // so the injected bootstrap finds it on x86_64 emulators/devices.
             if (ok && abi == "x86_64" && name == "liblhooker.so") {
-                val x64Versioned = versionedName("liblhookerx64.so", v)
-                val mirror = File(FAKELOC_DIR, x64Versioned)
+                val mirror = File(FAKELOC_DIR, "liblhookerx64.so")
                 rootCmd("cp -f ${versioned.absolutePath} ${mirror.absolutePath}", ROOT_COPY_TIMEOUT_MS)
                 rootCmd("chmod 777 ${mirror.absolutePath}")
                 rootCmd("chcon u:object_r:system_file:s0 ${mirror.absolutePath} 2>/dev/null || true")
@@ -689,25 +797,21 @@ object RootDeployer {
     }
 
     /**
-     * Atomically replace /data/kail-loc/libfakeloc.so with the APK's
-     * assets/inject.dex when they differ. Unlike [deployDexPayload] (cp -f,
-     * truncates in place), this writes a temp file and mv's it over the
-     * destination so a process that has the old dex mmapped (system_server)
-     * keeps its intact mapping — only new readers see the new dex.
+     * 把 /data/kail-loc/libfakeloc.so 与 APK 的 assets/inject.dex 保持同步。
+     * 用"现场取哈希"判断是否需要更新：先算目标文件 md5，与 APK 内源 md5 不一致才写。
+     * 写入走 temp+mv，避免截断一个正在被 mmap 的旧 dex（system_server）。
      */
     fun refreshDexPayloadAtomic(context: Context) {
         runCatching {
-            val v = currentAppVersionCode(context)
             val slim = File(context.cacheDir, "inject.dex")
             context.assets.open("inject.dex").use { input ->
                 slim.outputStream().use { input.copyTo(it) }
             }
             if (!slim.exists() || slim.length() <= 0) return@runCatching
-            val versioned = File(FAKELOC_DIR, "libfakeloc_v${v}.so")
-            // Compare md5 via su (app can't read the device file directly on
-            // all SELinux policies, and versioned may not exist at all yet).
-            val localMd5 = rootCmd("md5sum ${slim.absolutePath} | cut -d' ' -f1", 5000L).trim()
-            val dstMd5 = rootCmd("md5sum ${versioned.absolutePath} 2>/dev/null | cut -d' ' -f1", 5000L).trim()
+            val versioned = File(FAKELOC_DIR, "libfakeloc.so")
+            // 现场取哈希：本地 cache 的 slim 与设备上的 payload 对比。
+            val localMd5 = fileMd5(slim)
+            val dstMd5 = fileMd5OnDevice(versioned.absolutePath)
             if (localMd5.isNotEmpty() && localMd5 == dstMd5) return@runCatching
             val tmp = "${versioned.absolutePath}.new"
             rootCmd("cp -f ${slim.absolutePath} $tmp", ROOT_COPY_TIMEOUT_MS)
@@ -719,8 +823,7 @@ object RootDeployer {
     }
 
     fun deployDexPayload(context: Context): Boolean {
-        val v = currentAppVersionCode(context)
-        val versioned = File(FAKELOC_DIR, "libfakeloc_v${v}.so")
+        val versioned = File(FAKELOC_DIR, "libfakeloc.so")
         // Prefer the slim inject.dex we ship in assets — it contains only the
         // FakeLocation bootstrap classes (com.kail.location.inject.* +
         // com.kail.location.lib.lhooker.*), about 1-2 MB compared to the full
@@ -798,7 +901,7 @@ object RootDeployer {
             // an in-process buffer which can take >10s on cold cache and
             // sometimes never finishes (system_server gets killed by its
             // own watchdog). Pre-create it with permissive SELinux labels.
-            for (d in listOf("$FAKELOC_DIR/system_dex", "$FAKELOC_DIR/oat")) {
+            for (d in listOf("$FAKELOC_DIR/system_dex", "$FAKELOC_DIR/oat", "$FAKELOC_DIR/zygote_dex")) {
                 rootCmd("mkdir -p $d")
                 rootCmd("chmod 777 $d")
                 rootCmd("chcon u:object_r:system_file:s0 $d 2>/dev/null || true")
@@ -821,14 +924,15 @@ object RootDeployer {
         val state = readInjectionState() ?: return false
         val boot = kernelBootTimeSec()
         val pid = systemServerPid()
-        val appVersionName = currentAppVersionName(context)
+        val deployHash = currentDeployHash(context)
         val current = boot > 0 &&
             state.bootTimeSec == boot &&
             pid.isNotBlank() &&
             state.systemServerPid == pid &&
-            state.appVersionName == appVersionName
+            state.deployHash.isNotEmpty() &&
+            state.deployHash == deployHash
         if (!current) {
-            KailLog.i(null, TAG, "injection state stale: state=$state boot=$boot pid=$pid app=$appVersionName")
+            KailLog.i(null, TAG, "injection state stale: state=$state boot=$boot pid=$pid hash=$deployHash")
         }
         return current
     }
@@ -917,16 +1021,16 @@ object RootDeployer {
             KailLog.w(null, TAG, "mark injection skipped: boot=$boot pid=$pid")
             return
         }
-        val appVersionName = currentAppVersionName(context)
+        val deployHash = currentDeployHash(context)
         val payload = "kernel_btime_sec=$boot\n" +
             "system_server_pid=$pid\n" +
-            "app_version_name=$appVersionName\n" +
+            "deploy_hash=$deployHash\n" +
             "wallclock_ms=${System.currentTimeMillis()}\n"
         rootCmd(
             "printf '%s' ${shellQuote(payload)} > $INJECTION_STATE_FILE && " +
                 "chmod 666 $INJECTION_STATE_FILE && chcon u:object_r:system_data_file:s0 $INJECTION_STATE_FILE 2>/dev/null || true"
         )
-        KailLog.i(null, TAG, "system_server injection marked current: boot=$boot pid=$pid app=$appVersionName")
+        KailLog.i(null, TAG, "system_server injection marked current: boot=$boot pid=$pid hash=$deployHash")
     }
 
     private fun readInjectionState(): InjectionState? {
@@ -939,37 +1043,13 @@ object RootDeployer {
         val boot = values["kernel_btime_sec"]?.toLongOrNull() ?: return null
         val pid = values["system_server_pid"]?.trim() ?: return null
         if (pid.isBlank()) return null
-        val appVersionName = values["app_version_name"]?.trim() ?: ""
-        if (appVersionName.isBlank()) return null
-        return InjectionState(boot, pid, appVersionName)
-    }
-
-    private fun currentAppVersionName(context: Context): String {
-        return runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
-        }.getOrDefault("")
-    }
-
-    private fun currentAppVersionCode(context: Context): Int {
-        return runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionCode
-        }.getOrDefault(0)
-    }
-
-    private fun versionedName(baseName: String, versionCode: Int): String {
-        val dot = baseName.lastIndexOf('.')
-        return if (dot >= 0) "${baseName.substring(0, dot)}_v${versionCode}${baseName.substring(dot)}"
-        else "${baseName}_v${versionCode}"
+        val deployHash = values["deploy_hash"]?.trim() ?: return null
+        return InjectionState(boot, pid, deployHash)
     }
 
     private fun resetDeployDirs() {
         rootCmd("rm -rf $FAKELOC_DIR $STAGING_DIR 2>/dev/null || true")
         prepareDirs()
-    }
-
-    /** Standard name → versioned name symlink (relative) so native code paths still resolve. */
-    private fun nativeHookSoName(context: Context): String {
-        return "libkail_native_hook_v${currentAppVersionCode(context)}.so"
     }
 
     private fun kernelBootTimeSec(): Long {
@@ -990,9 +1070,7 @@ object RootDeployer {
 
     private fun prepareSessionLHooker(context: Context?): String? {
         return runCatching {
-            val baseName = preferredLHookerName()
-            val v = context?.let { currentAppVersionCode(it) }
-            val resolvedName = if (v != null) versionedName(baseName, v) else baseName
+            val resolvedName = preferredLHookerName()
             val base = File(FAKELOC_DIR, resolvedName)
             if (!base.exists() || base.length() <= 0) {
                 KailLog.w(null, TAG, "prepareSessionLHooker: missing ${base.absolutePath}")
@@ -1061,5 +1139,77 @@ object RootDeployer {
             }
             dst.exists() && dst.length() > 0
         }.getOrDefault(false)
+    }
+
+    // ------------------------------------------------------------------
+    // 现场取哈希（内容校验）
+    // ------------------------------------------------------------------
+
+    private fun md5Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** 目标 so 的内容 md5（源：APK zip 条目优先，否则 nativeLibraryDir 文件）。 */
+    private fun deployHash(context: Context, baseName: String): String {
+        val abi = preferredAbi()
+        val src = File(context.applicationInfo.nativeLibraryDir, baseName)
+        val bytes = sourceBytes(context, "lib/$abi/$baseName", src)
+        return bytes?.let { md5Hex(it) } ?: ""
+    }
+
+    /** 本地文件的内容 md5（不用 root，读 App 自己的文件）。 */
+    private fun fileMd5(file: File): String = runCatching {
+        md5Hex(file.readBytes())
+    }.getOrDefault("")
+
+    /** 设备上任意路径文件的内容 md5（经 root md5sum，读 /data 下部署产物）。 */
+    private fun fileMd5OnDevice(path: String): String {
+        return rootCmd("md5sum $path 2>/dev/null | cut -d' ' -f1", 5000L).trim()
+    }
+
+    /** inject.dex（或回退到整包 APK）的内容 md5。 */
+    private fun payloadHash(context: Context): String {
+        val bytes = payloadBytes(context) ?: return ""
+        return md5Hex(bytes)
+    }
+
+    /** 与 [deployDexPayload] / [refreshDexPayloadAtomic] 一致的 payload 字节。 */
+    private fun payloadBytes(context: Context): ByteArray? {
+        val slim = runCatching {
+            val out = File(context.cacheDir, "inject.dex")
+            context.assets.open("inject.dex").use { input ->
+                out.outputStream().use { input.copyTo(it) }
+            }
+            out
+        }.getOrNull()
+        if (slim != null && slim.exists() && slim.length() > 0) return slim.readBytes()
+        val apkPath = context.applicationInfo.sourceDir ?: return null
+        return runCatching { File(apkPath).readBytes() }.getOrNull()
+    }
+
+    /**
+     * 当前注入载荷（system_server / zygote 通用）的指纹：由 payload + 注入器 + init 加载器
+     * 的内容哈希共同决定。任何 so 或 dex 内容一变，指纹即变，强制下次服务启动重新注入。
+     */
+    private fun currentDeployHash(context: Context): String {
+        val parts = listOf(
+            payloadHash(context),
+            deployHash(context, "libkail_inject.so"),
+            deployHash(context, "libfakeloc_init.so"),
+            deployHash(context, "libfakeloc_initzygote.so"),
+            deployHash(context, "liblhooker.so")
+        )
+        if (parts.any { it.isEmpty() }) return ""
+        return md5Hex(parts.joinToString("|").toByteArray())
+    }
+
+    /** 读取源字节：优先 APK zip 条目，否则 nativeLibraryDir 文件（与 copyAndChmod 同源）。 */
+    private fun sourceBytes(context: Context, zipEntry: String, src: File): ByteArray? {
+        return runCatching {
+            val apkPath = context.applicationInfo.sourceDir ?: return null
+            ZipFile(apkPath).use { zip ->
+                val entry = zip.getEntry(zipEntry) ?: return null
+                zip.getInputStream(entry).use { it.readBytes() }
+            }
+        }.getOrNull() ?: runCatching { src.readBytes() }.getOrNull()
     }
 }

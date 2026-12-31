@@ -42,4 +42,9 @@ sandboxText/
 
 # AI 助手开发约定（不入库）
 AGENTS.md
+
+# Shared recovery entry; private signing inputs stay local
+!/AGENTS.md
 keystore.properties
+*.p12
+*.pfx

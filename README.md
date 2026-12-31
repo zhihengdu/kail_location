@@ -1,168 +1,48 @@
-# Kail Location
+# Kail Location Free
 
-> 调试者的空间坐标实验舱：路线模拟、位置模拟、导航模拟、步频模拟、虚拟定位与 NFC 模拟。
+[English](README_EN.md) · [构建与测试记录](docs/maintenance/BUILD_AND_TEST.md) · [功能边界](docs/maintenance/FREE_EDITION_MATRIX.md)
 
-<p align="center">
-  <a href="https://www.kaillocation.xyz">App 下载</a>
-  ·
-  <a href="README_EN.md">English README</a>
-</p>
+这是基于 [Kail Location 上游固定版本](https://github.com/noellegazelle6/kail_location/tree/7c5116a266c5fb1d81c77e8b25a3aaba97717349) 的独立 Android 测试工具，不是上游官方发行版。**仅在有权测试的设备上使用**。使用 Android 公开的模拟位置接口，保留系统 `mock` 标记，可能影响同一设备上的其他应用。
 
-<p align="center">
-  <img alt="Language" src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" />
-  <img alt="UI" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" />
-  <img alt="Architecture" src="https://img.shields.io/badge/MVVM-111827?style=for-the-badge" />
-  <img alt="License" src="https://img.shields.io/badge/GPL--3.0-0F172A?style=for-the-badge" />
-</p>
+独立版支持定点、多点路线、速度、等待、循环和本地收藏。**不需要账号、订阅或次数额度**，无联网权限，不加载支付、统计、云同步、在线地图或导航。没有 Root、Xposed、沙箱、步频、相机、Wi-Fi、基站或 NFC 模拟。仓库内原应用、配套工程、旧教程和截图仅作上游对照，不代表本版功能。
 
----
+## 开始测试
 
-## 星舰核心能力
+1. Android 8.1（API 27）或更高版本。使用自行构建的 Debug APK，或在本 fork 的 **Actions → Free Android** 成功运行中下载 `free-apks-*`，解压后选择 `debug/app-debug.apk`。不要安装未签名的 Release 包。
+2. 在“位置与路线”中输入 WGS84 坐标，**纬度在前**，每行 `纬度, 经度[, 等待秒数]`，小数点用 `.`。单行持续定点，多行依次回放。例如：
 
-| 模块 | 能力 |
-| --- | --- |
-| 路线模拟 | 构建并回放调试路线，用于验证位置相关业务流程。 |
-| 位置模拟 | 在授权环境下模拟设备位置，辅助开发与专业测试。 |
-| 导航模拟 | 模拟导航过程，观察路线、方向与状态变化。 |
-| 步频模拟 | 模拟步频数据，用于传感器相关场景调试。 |
-| 虚拟定位 | 提供虚拟坐标能力，便于定位逻辑验证。 |
-| NFC 模拟 | 面向调试场景的 NFC 模拟能力。 |
+   ```text
+   31.2304, 121.4737, 1
+   31.23045, 121.47374, 2
+   ```
 
----
+3. 最多 500 点；等待为 0–86400 整秒，速度为 0.1–100 m/s。循环会在最后一点等待结束后跳回起点；非循环路线到达并完成等待后自动停止。直线插值不做道路匹配，速度和距离是近似值。
+4. 编辑、保存不需要授权。播放前按应用提示允许**大致位置**（供定位前台服务使用）和通知，开启系统定位。在系统设置中先启用开发者选项，再在“选择模拟位置信息应用”中选择 **Kail Location Free**。若设置页直接返回，请先检查开发者选项是否启用。回到应用后手动点“开始模拟”。
+5. 从应用或通知点“停止”，即可继续编辑。退出测试后可在开发者选项中取消选择。进程被强制终止或权限被撤销时清理可能受限，请检查系统设置，必要时重启测试设备。应用不会在重启后自动开始模拟。
 
-## 下载
+## 记录与升级
 
-[app下载](https://www.kaillocation.xyz)
+- 保存或成功发送首点时写入应用私有历史，最多 100 条；优先保留收藏。载入后可编辑并另存，历史可取消收藏或删除。应用不读取真实轨迹，不将记录发往服务器。
+- 仅当同一应用沙盒内已有旧数据时，才会只读显示旧 `HistoryLocation.db` 的 WGS84 位置和 `saved_routes` 中近似转换的 BD-09 路线，各最多 100 条。请在播放前核对转换结果。不会写回旧库、迁移在线导航或登录信息。
+- 版本 `1.7.2-free.1`（47）。Debug ID `com.kail.location.debug`，可与原版并装但不能读取原版私有数据。Release ID `com.kail.location`，仅匹配原独立版证书且版本号合规时才可能覆盖升级。**先备份数据，不要为了更换签名卸载旧应用**。不同 CI 运行的 Debug 签名也可能不同。未验证真机或原地升级。
 
----
+## 从源码构建
 
-## 收费限制已移除（免费开放）
+在本 fork 的 `main` 分支仓库根目录运行。需要 JDK 21、Android SDK 平台 36、Build Tools 36.0.0、命令行工具及 Python 3。设置 `JAVA_HOME`、`ANDROID_HOME`，将 SDK 命令行工具加入 PATH。首次构建需下载依赖；不需要地图密钥、后端、NDK 或发布证书。
 
-自 1.7.1 起，本项目已移除全部收费限制，所有模拟功能均可免费使用：
-
-- 无需登录、无需订阅、无次数限制：`auth/UsageManager.kt` 的 `canStartSimulation` / `consumeSimulation` 直接放行。
-- 原生注入层的发布签名校验已清空：`cpp/root/fakeloc_common.h` 中 `kReleaseSign` 置为空字符串，任意密钥签名的 APK 均可正常使用 Root 模式。
-- 登录 / 订阅（赞助）页面保留，但不再限制任何功能。
-
-### 自行构建与签名
-
-环境要求：JDK 21、Android SDK（platform 36、build-tools 36.0.0）、NDK 27.0.12077973 与 29.0.13846066、CMake 3.22.1。
-
-```bash
-# 主 App
-./gradlew :app:assembleRelease
-
-# Xposed 配套模块
-cd KailLocationXposed && ./gradlew :app:assembleRelease
+```sh
+sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+./gradlew --console=plain :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+python3 scripts/verify_free.py --apk
 ```
 
-产物为未签名 APK（`app/build/outputs/apk/release/app-release-unsigned.apk`），需使用项目根目录的 `release.keystore` 签名（口令见 `keystore.properties`，两者均不入库）：
+根工程将 `:app` 映射到 `standalone/`，只共享上游 `geo` 和 `views/theme` 源目录。输出：
 
-```bash
-zipalign -p -f 4 app-release-unsigned.apk aligned.apk
-apksigner sign --ks release.keystore --ks-key-alias kail \
-  --ks-pass pass:<密码> --key-pass pass:<密码> \
-  --out KailLocation.apk aligned.apk
-```
+- `standalone/build/outputs/apk/debug/app-debug.apk`：开发签名，仅供测试。
+- `standalone/build/outputs/apk/release/app-release-unsigned.apk`：未签名。发行者如有自己的证书，应在仓库外使用 Android Build Tools `zipalign`、`apksigner sign` 和 `apksigner verify`，不要提交私钥或口令。CI 不签署 Release，也不自动发布。
 
-> 后续升级版本必须复用同一 keystore 签名，否则无法覆盖安装。
+本 fork 的 Free Android 工作流验证 `main` 推送及仓库内面向 `main` 的 PR。可用 `gh workflow run free-android.yml --repo zhihengdu/kail_location --ref main` 手动触发。详见 [维护入口](docs/maintenance/AGENT_HANDOFF.md) 和 [同步记录](docs/maintenance/UPSTREAM_SYNC.md)。
 
----
+## 来源与许可证
 
-## 文档导航
-
-- [中文说明](README.md)
-- [English README](README_EN.md)
-- [开发者文档](docs/README.md) — 架构总览、开发指南
-  - [项目技术文档](docs/项目技术文档.md) — 完整技术文档（小白快速上手版）：架构、运行模式、调用链、Native 注入、Xposed
-  - [百度地图 API Key 申请](docs/baiduApiKey.md)
-
----
-
-
-## 技术栈
-
-| 层级 | 技术 |
-| --- | --- |
-| 语言 | Kotlin |
-| UI | Jetpack Compose |
-| 架构 | MVVM |
-
-更多功能正在开发中。
-
----
-
-## 使用说明
-
-本软件仅供开发人员或专业人士在合法、授权、可控的环境中进行调试与测试。
-
-如果你有功能建议或问题反馈，欢迎在 issues 中提出。
-
----
-
-## 使用条例
-
-1. 本软件仅供开发人员或专业人士调试使用，严禁用于一切侵权、侵害他人利益、违法违禁等不当行为和目的，包括但不限于用于校园跑、打卡、签到、网约车、配送服务等。因使用本软件造成的一切后果和损失须由您（用户）自行承担，本软件及本软件作者不承担由此引起的直接和间接损害责任；且本软件有权对已知存在侵权、侵害他人利益、违法违禁等不当行为和目的的使用场景做相应功能限制。
-
-2. 本软件功能实现所依托的各项权限，都需经由您手动同意授权后才允许使用。您需提前了解设备系统各项权限的作用以及利弊，并自行决定是否授予本软件相应权限。
-
-3. 您（用户）不得对本软件进行反向工程（Reverse engineer）、反向编译（Decompile）、反汇编（Disassemble）、二次打包发布，违者属于侵权行为，本软件作者有权追究其责任。
-
-4. 您（用户）不得使用来源于网络的 DIY、破解等修改版本，也不得使用针对于本软件的注入型破解修改插件。修改版本和被插件注入后的程序或将不具可控性、安全性和合法性，由此行为引起的一切后果和损失须由您（用户）自行承担，本软件及本软件作者不承担由此引起的直接和间接损害责任。
-
-5. 本软件本身保证不含任何病毒、木马等破坏用户数据的恶意代码。但是由于本软件可以通过网络等途径下载、传播，对于从非本软件作者指定站点下载的本软件，本软件作者无法保证其是否感染计算机病毒、是否隐藏有伪装的木马程序或者黑客软件等恶意代码，本软件及本软件作者不承担由此引起的直接和间接损害责任。
-
-6. 由于计算机软硬件环境的差异性和复杂性，本软件所提供的各项功能不能保证在任何情况下都能正常执行或达到您所期望的结果，本软件及本软件作者不承担由此引起的直接和间接损害责任。
-
----
-
-## 常见问题
-
-### 1.搜索功能 / 模拟导航不能用
-
-请检查是否已配置 **百度地图 API Key**。搜索和导航依赖百度地图 SDK，需申请并填入 AK。
-
-参考申请教程：[docs/baiduApiKey.md](docs/baiduApiKey.md)
-
-### 2.如果root模式提示获取root类似的
-
-解决办法：可以安装1.6.5的kaillocation与 KailLocationXposed,然后root模式下开始模拟就可以了
-
----
-
-## 联系作者
-
-- Telegram: https://t.me/kaillocation
-- Email: kailkali23143@gmail.com
-
----
-
-## 参考与感谢
-
-- https://github.com/ZCShou/GoGoGo
-- https://github.com/Lerist/FakeLocation
-- https://github.com/ella8192/Portal
-- https://github.com/Hilaver/MockGPS
-- https://github.com/Acooldog/fuckschoolrun
-- https://github.com/ALEX5402/NewBlackbox
-- https://github.com/zensu357/Android-CamSwap-OpenSource
-
----
-
-## 赞赏作者
-
-<img width="538" height="397" alt="赞助二维码" src="./assets/1767779394823.png" />
-
-```text
-0x549928ea1ab2407bcba7bdde7b6a62a6e5a68e08f9bbe798ed151cef086da883
-```
-
----
-
-## License
-
-本项目基于 GNU 通用公共许可证 v3.0（GPL-3.0）开源。
-
-This project is licensed under the GNU General Public License v3.0 (GPL-3.0).
-
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fnoellegazelle6%2Fkail_location.svg?type=large&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2Fnoellegazelle6%2Fkail_location?ref=badge_large&issueType=license)
+基于 [noellegazelle6/kail_location](https://github.com/noellegazelle6/kail_location)，感谢原作者、贡献者和[上游列出的参考项目](https://github.com/noellegazelle6/kail_location/blob/7c5116a266c5fb1d81c77e8b25a3aaba97717349/README.md)。独立版改动见 [定制迁移](docs/maintenance/CUSTOM_CHANGES.md) 与 [决策记录](docs/maintenance/DECISIONS.md)。保留 [GNU GPL v3.0](LICENSE.txt)。
