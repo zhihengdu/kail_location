@@ -19,7 +19,7 @@
     <string name="no_settings">Open Settings manually on this device.</string>
     <string name="name">Name (optional)</string>
     <string name="coords">WGS84 · Latitude, longitude, wait (s)</string>
-    <string name="hint">One line holds a position. Multiple lines play a route. Wait is optional. Enter up to %1$d points.</string>
+    <string name="hint">One line holds a position. Multiple lines play a route. Wait is optional. Point limit: %1$d.</string>
     <string name="speed">Speed (m/s)</string>
     <string name="loop">Repeat route</string>
     <string name="example">Example</string>
@@ -29,7 +29,7 @@
     <string name="stop">Stop</string>
     <string name="empty">Enter at least one coordinate.</string>
     <string name="bad_line">Line %1$d: use latitude (−90…90), longitude (−180…180), optional whole seconds (0…86400).</string>
-    <string name="too_many">At most %1$d points.</string>
+    <string name="too_many">Too many points. Limit: %1$d.</string>
     <string name="bad_speed">Speed must be 0.1–100 m/s.</string>
     <string name="history_full">All 100 entries are favorites. Remove one to save another.</string>
     <string name="history_error">Could not read or save local history. Check storage.</string>

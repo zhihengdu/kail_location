@@ -60,3 +60,36 @@ S07 仅编译 Debug Kotlin 和合并清单，退出 0；上游 Theme 和跨版�
 - 2026-12-31 01:25 UTC `source-s08` DONE：退出码 0（仅命令执行，验收另记）。
 
 S08：JUnit XML 7 + 5 = 12 例，失败/错误/跳过均为 0，覆盖输入及上下限、等待、速度、跨日期变更线、重复点与循环、写盘重开、收藏删除与容量、坏文件保护、旧路线异常及转换。JVM 仅用测试依赖 org.json，旧 SQLite 与系统服务不在此范围。`scripts/verify_free.py` 核对源码权限、两处共享目录文件集、敏感依赖及组件；代码审查确认无自动启动、导出服务或写旧库路径。`--apk` 在 S09 核对成品。
+
+- 2026-12-31 01:26 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:assembleDebug` → `build/maintenance/debug-s09.log`。
+
+- 2026-12-31 01:26 UTC `debug-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:26 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:lintDebug` → `build/maintenance/lint-s09.log`。
+
+- 2026-12-31 01:27 UTC `lint-s09` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:27 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:assembleRelease` → `build/maintenance/release-s09.log`。
+
+- 2026-12-31 01:28 UTC `release-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:29 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` → `build/maintenance/all-s09.log`。
+
+- 2026-12-31 01:30 UTC `all-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:30 UTC `88f922c` IN_PROGRESS：`python3 scripts/verify_free.py --apk` → `build/maintenance/verify-s09.log`。
+
+- 2026-12-31 01:30 UTC `verify-s09` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:31 UTC `88f922c` IN_PROGRESS：`python3 scripts/verify_free.py --apk` → `build/maintenance/verify-type-s09.log`。
+
+- 2026-12-31 01:31 UTC `verify-type-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要求使用 ProviderProperties，复核 SDK 27 对应 Criteria 值一致。`all-s09` 四项退出 0（100 tasks executed），12 例通过；Lint 0 错、20 警告、2 提示（工具/依赖更新、上游命名、旧 SDK 常量内联及备份属性）。AndroidX graphics path 无本地 NDK 可剥离符号，按原包纳入。初次成品脚本只接受 `location`，`apkanalyzer` 输出 `0x8`，已用 SDK `ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION = 8` 核对并修正检查；`verify-type-s09` 为 0。
+
+两 APK 版本 1.7.2-free.1 (47)，min 27 / target 36，权限及导出组件符合预期，原生库仅 AndroidX graphics path，Release assets 仅 dexopt 基线，无原注入资产；DEX 包名扫描未发现上游业务/支付/地图。`apksigner verify` Debug 通过，Release 预期未签名（Missing META-INF/MANIFEST.MF），不可直接安装。此轮本机产物（不同机器/签名的 SHA 可不同）：
+
+|路径（相对 standalone/build/outputs/apk/）|字节|SHA-256|
+|---|---:|---|
+|debug/app-debug.apk|9554053|`933906ff674674c05bcdb82bc0b03c42d85c33c1d6b2ca66b0e20c061dfcb61f`|
+|release/app-release-unsigned.apk|7023161|`6bdce6be4cbfe7c36860efb9933e6a0f3a2b3207503edb2e14478ef7c1d41df5`|

@@ -1,11 +1,11 @@
 # 任务状态（唯一进度依据）
 
-- 更新时间：2026-12-31 01:26 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S09。
-- HEAD / 最近提交（写入前）：`adab548906031b33a144991fa5bf7bf3255e47ec feat: add offline route editing, user-authorized GPS playback and private history`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（4 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06, S07, S08。TODO：S10, S11, S12, S13。
-- 本阶段操作与验收：P1 APK 验证（S08）：Debug、单测、Lint、Release 均有退出码；验证产物内容和签名。
-- 整体 / 阻塞 / 失败 / 最近构建：S08 JVM 12/12 与源边界通过，尚未验证 APK。
-- 下一条建议命令：`./gradlew --console=plain :app:assembleDebug`
+- 更新时间：2026-12-31 01:31 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S10。
+- HEAD / 最近提交（写入前）：`88f922cdcf3dc8fc48dc5bf24cf0e20881f30b05 test: cover route timing, durable history and free edition boundaries`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（10 项，详见 git status）。
+- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09。TODO：S11, S12, S13。
+- 本阶段操作与验收：P2 设备验证（S09）：有授权的测试设备时检查安装、授权、启动、编辑和重启；无环境记阻塞。
+- 整体 / 阻塞 / 失败 / 最近构建：本机两 APK、测试、Lint 及成品检查通过；未用真实设备。
+- 下一条建议命令：`adb devices && emulator -list-avds`
 
 ## 检查点日志（UTC）
 
@@ -68,3 +68,31 @@
 - 2026-12-31 01:25 UTC `source-s08` DONE：退出码 0（仅命令执行，验收另记）。
 
 - 2026-12-31 01:26 UTC `adab548` → IN_PROGRESS S09：S08 完成。S09 依次确认 Debug、单测（S08 同一源码）、Lint、Release 及双 APK 清单/DEX/签名，记录实际结果。
+
+- 2026-12-31 01:26 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:assembleDebug`，日志 `build/maintenance/debug-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:26 UTC `debug-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:26 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:lintDebug`，日志 `build/maintenance/lint-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:27 UTC `lint-s09` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:27 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:assembleRelease`，日志 `build/maintenance/release-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:28 UTC `release-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:29 UTC `88f922c` → IN_PROGRESS S09：SDK 36 对 addTestProvider 要求 ProviderProperties 常量；javap 对比 SDK 27 Criteria 两个值均为 1。改用可编译内联的公开常量，不禁用检查。同时补 Android 12+ 数据迁移排除规则。
+
+- 2026-12-31 01:29 UTC `88f922c` IN_PROGRESS：`./gradlew --console=plain :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease`，日志 `build/maintenance/all-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:30 UTC `all-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:30 UTC `88f922c` IN_PROGRESS：`python3 scripts/verify_free.py --apk`，日志 `build/maintenance/verify-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:30 UTC `verify-s09` FAILED：退出码 1（仅命令执行，验收另记）。
+
+- 2026-12-31 01:31 UTC `88f922c` IN_PROGRESS：`python3 scripts/verify_free.py --apk`，日志 `build/maintenance/verify-type-s09.log`（工作树差异见 git status）。
+
+- 2026-12-31 01:31 UTC `verify-type-s09` DONE：退出码 0（仅命令执行，验收另记）。
+
+- 2026-12-31 01:31 UTC `88f922c` → IN_PROGRESS S10：S09 两次失败已解决。S10 使用隔离的临时 API 33 AVD，仅操作测试实例，检查 Debug 安装、系统授权、定点/路线、停止和重开。

@@ -2,7 +2,6 @@ package com.kail.location.free
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -28,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kail.location.R
@@ -176,7 +176,7 @@ private fun StartButton(modifier: Modifier, start: () -> Unit) {
             Requirement.LOCATION -> if (!askedLocation) {
                 askedLocation = true
                 launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-            } else settings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            } else settings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
             Requirement.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= 33 && !askedNotifications) {
                 askedNotifications = true
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)

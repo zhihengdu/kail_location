@@ -10,10 +10,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Criteria
 import android.location.Location
 import android.location.LocationManager
 import android.location.LocationManager.GPS_PROVIDER
+import android.location.provider.ProviderProperties
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -98,7 +98,7 @@ class PlaybackService : Service() {
                 }
                 timeline = Timeline(route)
                 locations.addTestProvider(GPS_PROVIDER, false, true, false, false, false, true, true,
-                    Criteria.POWER_LOW, Criteria.ACCURACY_FINE)
+                    ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_FINE)
                 installed = true
                 locations.setTestProviderEnabled(GPS_PROVIDER, true)
                 startedAt = SystemClock.elapsedRealtime()

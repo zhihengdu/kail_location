@@ -32,10 +32,11 @@ def permissions(manifest, package=None):
     require(app.get(ANDROID + 'allowBackup') == 'false', 'Backup must stay off')
     require(app.get(ANDROID + 'usesCleartextTraffic') == 'false', 'Cleartext must stay off')
     service, = app.findall('service')
-    require(service.get(ANDROID + 'name').endswith('.free.PlaybackService') and
+    # apkanalyzer may render ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION numerically.
+    require(service.get(ANDROID + 'name') in {'.free.PlaybackService', PACKAGE + '.free.PlaybackService'} and
             service.get(ANDROID + 'exported') == 'false' and
             service.get(ANDROID + 'stopWithTask') == 'true' and
-            service.get(ANDROID + 'foregroundServiceType') == 'location', 'Unexpected service')
+            service.get(ANDROID + 'foregroundServiceType') in {'location', '0x8', '8'}, 'Unexpected service')
     for component in app:
         if component.get(ANDROID + 'exported') == 'true':
             name = component.get(ANDROID + 'name')
@@ -77,6 +78,9 @@ def verify_apk(debug):
         natives = {Path(n).name for n in archive.namelist() if n.endswith('.so')}
         require(natives <= {'libandroidx.graphics.path.so'}, f'Review native libraries: {natives}')
         for name in archive.namelist():
+            if name.startswith('assets/'):
+                require(name in {'assets/dexopt/baseline.prof', 'assets/dexopt/baseline.profm'},
+                        f'Unexpected asset: {name}')
             if name.endswith('.dex'):
                 require(re.fullmatch(r'classes\d*\.dex', name), f'Unexpected DEX {name}')
                 data = archive.read(name)
