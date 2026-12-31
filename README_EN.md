@@ -28,7 +28,7 @@ Hold a position or play a route with speed, per-point waits, looping and local f
 
 ## Build from source
 
-Run at the repository root on `develop/free-edition-20261231`. Use JDK 21, Android SDK platform 36, Build Tools 36.0.0, Android command-line tools and Python 3. Set `JAVA_HOME` and `ANDROID_HOME` and put SDK command-line tools on PATH. The first build downloads dependencies. No map key, backend, NDK or release key is needed.
+Run at the repository root on this fork’s `main` branch. Use JDK 21, Android SDK platform 36, Build Tools 36.0.0, Android command-line tools and Python 3. Set `JAVA_HOME` and `ANDROID_HOME` and put SDK command-line tools on PATH. The first build downloads dependencies. No map key, backend, NDK or release key is needed.
 
 ```sh
 sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
@@ -41,7 +41,7 @@ The root project maps `:app` to `standalone/` and shares only the upstream `geo`
 - `standalone/build/outputs/apk/debug/app-debug.apk`: debug-signed, for testing only.
 - `standalone/build/outputs/apk/release/app-release-unsigned.apk`: unsigned. Distributors with their own certificate can use Android Build Tools `zipalign`, `apksigner sign` and `apksigner verify` outside the repository. Never commit keys or passwords. CI neither signs the release APK nor publishes a release.
 
-CI targets only this development branch. To trigger it manually use `gh workflow run free-android.yml -R zhihengdu/kail_location --ref develop/free-edition-20261231`. See the [maintenance handoff](docs/maintenance/AGENT_HANDOFF.md) and [upstream sync log](docs/maintenance/UPSTREAM_SYNC.md).
+Free Android checks pushes to `main` and same-repository pull requests targeting `main`. To trigger it manually use `gh workflow run free-android.yml --repo zhihengdu/kail_location --ref main`. See the [maintenance handoff](docs/maintenance/AGENT_HANDOFF.md) and [upstream sync log](docs/maintenance/UPSTREAM_SYNC.md).
 
 ## Credits and license
 

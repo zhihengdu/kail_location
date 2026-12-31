@@ -39,7 +39,7 @@
 
 1. 邮件正文："您已成功注册 OpenCelliD 项目……要完成注册，请点击以下链接（链接仅在几分钟内有效）"。
 2. **点击邮件里的 magic auth 链接**（形如 `https://my.opencellid.org/dashboard/magicauth?i=...`），即完成激活并自动登录 Dashboard：
-   
+
 3. 登录后页面顶部显示 **Hi, <你的昵称>!**（示例 `Hi kail!`），左侧菜单：**Access Tokens / Analytics / API Documentation / Account Details**（对应截图 `opencellid5.png`）。
 
 ---

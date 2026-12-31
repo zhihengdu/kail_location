@@ -2,21 +2,23 @@ name: Free Android
 
 on:
   push:
-    branches: [develop/free-edition-20261231]
-    paths-ignore:
-      - 'docs/maintenance/**'
+    branches: [main, develop/free-edition-20261231]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: free-android-${{ github.ref }}
+  group: free-android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/develop/free-edition-20261231'
+    if: >-
+      github.repository == 'zhihengdu/kail_location' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

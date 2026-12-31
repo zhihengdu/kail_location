@@ -28,7 +28,7 @@
 
 ## 从源码构建
 
-在 `develop/free-edition-20261231` 仓库根目录运行。需要 JDK 21、Android SDK 平台 36、Build Tools 36.0.0、命令行工具及 Python 3。设置 `JAVA_HOME`、`ANDROID_HOME`，将 SDK 命令行工具加入 PATH。首次构建需下载依赖；不需要地图密钥、后端、NDK 或发布证书。
+在本 fork 的 `main` 分支仓库根目录运行。需要 JDK 21、Android SDK 平台 36、Build Tools 36.0.0、命令行工具及 Python 3。设置 `JAVA_HOME`、`ANDROID_HOME`，将 SDK 命令行工具加入 PATH。首次构建需下载依赖；不需要地图密钥、后端、NDK 或发布证书。
 
 ```sh
 sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
@@ -41,7 +41,7 @@ python3 scripts/verify_free.py --apk
 - `standalone/build/outputs/apk/debug/app-debug.apk`：开发签名，仅供测试。
 - `standalone/build/outputs/apk/release/app-release-unsigned.apk`：未签名。发行者如有自己的证书，应在仓库外使用 Android Build Tools `zipalign`、`apksigner sign` 和 `apksigner verify`，不要提交私钥或口令。CI 不签署 Release，也不自动发布。
 
-本 fork 的工作流仅针对上述开发分支。可用 `gh workflow run free-android.yml -R zhihengdu/kail_location --ref develop/free-edition-20261231` 手动触发。详见 [维护入口](docs/maintenance/AGENT_HANDOFF.md) 和 [同步记录](docs/maintenance/UPSTREAM_SYNC.md)。
+本 fork 的 Free Android 工作流验证 `main` 推送及仓库内面向 `main` 的 PR。可用 `gh workflow run free-android.yml --repo zhihengdu/kail_location --ref main` 手动触发。详见 [维护入口](docs/maintenance/AGENT_HANDOFF.md) 和 [同步记录](docs/maintenance/UPSTREAM_SYNC.md)。
 
 ## 来源与许可证
 

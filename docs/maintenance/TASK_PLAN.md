@@ -14,4 +14,17 @@
 - [x] S10 P2 设备验证（S09）：有授权的测试设备时检查安装、授权、启动、编辑和重启；无环境记阻塞。
 - [x] S11 P1 CI（S08）：开发分支可构建、可手动触发、仅上传 APK；核对 GitHub 实际状态。
 - [x] S12 P1 交接（S09,S11）：双语说明、下次同步、风险及 main 对比分支策略完成。
-- [ ] S13 P0 提交与推送（S12）：普通推送后 ls-remote 核对开发、备份及 main，未发版。
+- [x] S13 P0 提交与推送（S12）：普通推送后 ls-remote 核对开发、备份及 main，未发版。
+
+## 最终交付（以 TASK_STATE 与真实 Git / GitHub 结果为准）
+
+- [x] FINAL_CHECK：验证备份、开发成果、五个旧端改动及隔离边界。
+- [x] LOCAL_BUILD：实际执行独立版测试、Lint 和双变体构建，核验签名与内容。
+- [ ] CI_BUILD：开发端普通推送、手动运行与 SHA 对齐。
+- [ ] PR_PREPARE：同仓同分支复查、无重复，核对 PR 合成结果。
+- [ ] PR_MERGE：所有检查成功后以 Merge Commit 合并。
+- [ ] MAIN_VERIFY：核对树、祖先、PR、main 构建及本地快进。
+- [ ] DOCS_FINALIZE：提交维护记录，并验证最终文档提交的 CI。
+- [ ] WORKTREE_CLEANUP：归档产物、核对工作树与进程后用 Git 移除。
+- [ ] BRANCH_CLEANUP：确认祖先和远端 SHA，再仅删除临时分支。
+- [ ] COMPLETED：复核备份、main、工作树和交付目录。

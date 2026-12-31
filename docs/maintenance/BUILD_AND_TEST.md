@@ -129,3 +129,22 @@ S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要
 - 2026-12-31 01:58 UTC `docs-s12` DONE：退出码 0（仅命令执行，验收另记）。
 
 `52882218630` 已核对事件 `workflow_dispatch`、分支和 SHA，结论 success，watch 退出 0；无需修改默认分支。S12 本地复核 11 份文档相对链接、两份 README 中的任务、输出路径、版本和固定点，退出 0。本地日志包装脚本仅用来记录此次过程，不作为构建前提。
+
+
+## 最终交付复验（2026-12-31 UTC）
+
+构建基线：`a4a2a82`（整合旧历史的树与 `bde5ea2` 相同），独立版工程和脚本不变。外部交付目录 `~/kail_location-delivery-20261231/`，旧结果在 `previous/`，本轮每条命令写 `logs/<名称>.log` 与 `exits.tsv`，不提交本地文件。使用上文工具链。先 `./gradlew --version` 和 `./gradlew --console=plain projects :app:tasks --all` 确认真实构建图；分别用 `./gradlew --console=plain` 执行 `:app:clean`、`:app:assembleDebug`、`:app:testDebugUnitTest`、`:app:lintDebug`、`:app:assembleRelease` 和 `:app:dependencies --configuration releaseRuntimeClasspath`，最后 `python3 scripts/verify_free.py --apk`。以实际任务、JUnit XML、Lint 报告和两个 APK 的检查结果验收。
+
+|命令（Gradle 任务均从根目录单独执行）|日志名|退出码及验收|
+|---|---|---|
+|`actionlint .github/workflows/free-android.yml`、`python3 scripts/verify_free.py`|actionlint、source|0、0|
+|`./gradlew --version`、`projects :app:tasks --all`|version、tasks|0、0；Gradle 8.13、JDK 21.0.13.1；仅 `:app`|
+|`:app:clean`、`:app:assembleDebug`|clean、assembleDebug|0、0|
+|`:app:testDebugUnitTest`|testDebugUnitTest|0；HistoryTest 5、RouteTest 7，无失败、错误或跳过|
+|`:app:lintDebug`|lintDebug|0；0 错误、19 警告、2 提示；依赖版本、内联常量、命名和备份属性|
+|`:app:assembleRelease`|assembleRelease|0；含 lintVitalRelease|
+|`:app:dependencies --configuration releaseRuntimeClasspath`|deps|0；未见未解析依赖或上游商业/配套模块|
+|`python3 scripts/verify_free.py --apk`、本机文档检查|verify-apk、docs|0、0|
+|`apksigner verify --verbose`（Debug 额外 `--print-certs`）|debug-signature、release-unsigned-check|Debug 0；Release **1**，预期缺少签名 `Missing META-INF/MANIFEST.MF`，不是构建失败|
+
+两个 APK 的字节数和 SHA-256 与 S09 表逐字一致。已检查 `aapt dump badging`、ZIP 完整性、成品清单和 DEX；无 INTERNET、无额外业务 JNI，仅有 AndroidX graphics path。最终交付目录的 `apk/` 按相同 `debug/`、`release/` 结构归档，`shasum -a 256 -c SHA256SUMS` 可复核。本次 `adb devices` 无设备，S10 是此前同一 APK 的模拟器记录，不是本轮真机结果。未安装 SDK NDK/CMake，独立版不要求它们；Xposed 是独立工程、NewBlackbox 是原应用模块，均不在该版项目图，**仅核对隔离和源文件一致性，未构建或做兼容性承诺**。

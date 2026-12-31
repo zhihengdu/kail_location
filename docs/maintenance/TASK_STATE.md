@@ -1,13 +1,16 @@
-# 任务状态（唯一进度依据）
+# 交付状态与恢复
 
-- 更新时间：2026-12-31 01:58 UTC；开发分支 `develop/free-edition-20261231`；当前阶段：IN_PROGRESS S13。
-- HEAD / 最近提交（写入前）：`d6cab8a43ecd053862627b882241e0cfd0fbc4b7 ci: validate the standalone Android build and upload only the two APKs`。当前状态文件自身的提交用 `git log -1 --format='%H %s'` 读取，避免自引用。现场：有变更（8 项，详见 git status）。
-- DONE：S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12。TODO：无。
-- 本阶段操作与验收：P0 提交与推送（S12）：普通推送后 ls-remote 核对开发、备份及 main，未发版。
-- 整体 / 阻塞 / 失败 / 最近构建：本地构建、API 33 模拟器、GitHub push 52881634810 与 workflow_dispatch 52882218630 均通过。下一步提交双语说明并核对远端。
-- 下一条建议命令：`git status -sb && git diff --stat && git diff --cached --stat && git diff --check`
+- 2026-12-31 UTC：S01–S13、FINAL_CHECK、LOCAL_BUILD 完成，进入 CI_BUILD。分支 `develop/free-edition-20261231`，合并旧历史后 HEAD `a4a2a824a2987ff23a3ea5154ee208f7de79ebc5`；尚未合入 main，无 PR，未清理工作树或分支。
+- 上次成功：三分支 SHA 和开发推送 `bde5ea250091294aa00ff535561bc36e69b52091` 的 CI `52882740640` 已核实。`origin/main` 和 `origin/backup/pre-sync-20261231-0053` 均为 `8cea53adbc97cea0f47d42791d919f90f6be5507`。`git diff --check`、源码边界和 actionlint 通过。
+- 下一步确认 `git remote -v`、`git status -sb`，普通推送后按实际 SHA 跟踪 Free Android，复查备份。推送后以 `git rev-parse --git-common-dir` 指向的 `TASK_STATE.md` 跟踪 CI、PR 与清理，不向正在验证的分支反复追加自引用提交。先核对真实远端和现有 PR 再恢复。
 
-## 检查点日志（UTC）
+## 交付检查点（UTC）
+
+- FINAL_CHECK：对比旧端 1 / 开发端 27 个提交，三个冲突和两个自动合并文件均逐项审查。整合后源码树等于开发端；补齐工作流、双语说明，清理上游教程新增空行的尾空格。
+- LOCAL_BUILD：干净构建、单测 12/12、Lint、Debug、未签名 Release、成品校验通过，已归档。命令、日志与验收见 [构建记录](BUILD_AND_TEST.md)。
+- CI_BUILD：目标仅 `zhihengdu/kail_location`，核对 push 与 `workflow_dispatch`，不能沿用此前 CI。
+
+## 历史开发日志（UTC；以下待办不再表示当前进度）
 
 - S01–S03：原 main 无工作区/暂存/未跟踪文件、无 stash、无分离 HEAD 或进行中操作，备份已核对。两边均无 AGENTS.md，开发工作树新建入口。S04 之前无开发分支，以上步骤在首个检查点回填。
 
