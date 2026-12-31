@@ -1,6 +1,6 @@
 # 任务与验收条件
 
-勾选代表该项范围已验证；具体状态、失败及下一条命令见 TASK_STATE。P0 为必要边界，P1 为构建交付，P2 为条件验证。
+勾选代表该项范围已验证；具体状态、失败及恢复步骤见 [TASK_STATE](TASK_STATE.md)。P0 为必要边界，P1 为构建交付，P2 为条件验证。
 
 - [x] S01 P0 现场核对（无依赖）：状态、暂存、stash、工作树、操作状态、分支/远端对齐已查。
 - [x] S02 P0 旧版备份（S01）：定位旧定制，敏感文件检查，远端备份 SHA 等于旧版。
@@ -20,11 +20,16 @@
 
 - [x] FINAL_CHECK：验证备份、开发成果、五个旧端改动及隔离边界。
 - [x] LOCAL_BUILD：实际执行独立版测试、Lint 和双变体构建，核验签名与内容。
-- [ ] CI_BUILD：开发端普通推送、手动运行与 SHA 对齐。
-- [ ] PR_PREPARE：同仓同分支复查、无重复，核对 PR 合成结果。
-- [ ] PR_MERGE：所有检查成功后以 Merge Commit 合并。
-- [ ] MAIN_VERIFY：核对树、祖先、PR、main 构建及本地快进。
-- [ ] DOCS_FINALIZE：提交维护记录，并验证最终文档提交的 CI。
-- [ ] WORKTREE_CLEANUP：归档产物、核对工作树与进程后用 Git 移除。
-- [ ] BRANCH_CLEANUP：确认祖先和远端 SHA，再仅删除临时分支。
-- [ ] COMPLETED：复核备份、main、工作树和交付目录。
+- [x] CI_BUILD：开发端普通推送、手动运行与 SHA 对齐。
+- [x] PR_PREPARE：同仓同分支复查、无重复，核对 PR 合成结果。
+- [x] PR_MERGE：所有检查成功后以 Merge Commit 合并。
+- [x] MAIN_VERIFY：核对树、祖先、PR、main 构建及本地快进。
+
+### 文档写入后的验收
+
+以下动作依赖本次文档提交，实测状态通过 [PR #1](https://github.com/zhihengdu/kail_location/pull/1) 交付记录和本机 `TASK_STATE.md` 留存，不在提交前将其标为通过。恢复时按 [核对方法](TASK_STATE.md) 跳过已完成的动作。
+
+- DOCS_FINALIZE：核对九份文档、正常推送和最终 main SHA 的完整 CI。
+- WORKTREE_CLEANUP：确认产物和日志已归档、无私人配置和在途构建、无未提交或未推送修改，再用 Git 移除临时树。
+- BRANCH_CLEANUP：工作树解除后复查祖先、远程 SHA，只有本次临时分支可删。
+- COMPLETED：复查备份、main、本地状态和交付目录，保存 CI 和清理结果。

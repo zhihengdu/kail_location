@@ -1,6 +1,6 @@
 # 构建和测试记录
 
-日志按阶段存放在工作树内忽略的 `build/maintenance/`，不要提交本地路径和私钥。
+前期日志原位于临时树内忽略的 `build/maintenance/`，已归档至外部交付目录的 `previous/maintenance/`。本轮最终结果见本文末两节。不要提交私人路径、构建物或密钥。
 
 - 2026-12-31 01:01 UTC `08589ee` IN_PROGRESS：`./gradlew --version` → `build/maintenance/gradle-version.log`。
 
@@ -148,3 +148,16 @@ S09：首轮 Debug/Release 0，Lint 1（两处 WrongConstant），按 SDK 36 要
 |`apksigner verify --verbose`（Debug 额外 `--print-certs`）|debug-signature、release-unsigned-check|Debug 0；Release **1**，预期缺少签名 `Missing META-INF/MANIFEST.MF`，不是构建失败|
 
 两个 APK 的字节数和 SHA-256 与 S09 表逐字一致。已检查 `aapt dump badging`、ZIP 完整性、成品清单和 DEX；无 INTERNET、无额外业务 JNI，仅有 AndroidX graphics path。最终交付目录的 `apk/` 按相同 `debug/`、`release/` 结构归档，`shasum -a 256 -c SHA256SUMS` 可复核。本次 `adb devices` 无设备，S10 是此前同一 APK 的模拟器记录，不是本轮真机结果。未安装 SDK NDK/CMake，独立版不要求它们；Xposed 是独立工程、NewBlackbox 是原应用模块，均不在该版项目图，**仅核对隔离和源文件一致性，未构建或做兼容性承诺**。
+
+## 最终 GitHub Actions 与归档
+
+仓库 `zhihengdu/kail_location`，工作流 Free Android (`475110976`)。逐个核对 head SHA、事件、分支、build job 以及测试/Lint/双 APK、成品检查、上传步骤，不以只有工作流名称或已跳过任务视为通过。
+
+|事件|对应提交|结果与 `gh run watch --exit-status` 退出码|
+|---|---|---|
+|[开发 push 52886344107](https://github.com/zhihengdu/kail_location/actions/runs/52886344107)|`77525d0`|success，0|
+|[开发 workflow_dispatch 52886353655](https://github.com/zhihengdu/kail_location/actions/runs/52886353655)|`77525d0`|success，0|
+|[PR #1 pull_request 52886989469](https://github.com/zhihengdu/kail_location/actions/runs/52886989469)|head `77525d0`，合成树等于开发树|success，0|
+|[main push 52887728539](https://github.com/zhihengdu/kail_location/actions/runs/52887728539)|`9fb761e`|success，0|
+
+开发 push、`gh workflow run`、创建 PR、`gh pr merge --merge --match-head-commit`、本地快进均退出 0。`main` 构建 artifact `18296774775` 下载核对退出 0，ZIP 16,577,522 字节，SHA-256 `8af67616bdc012bc74d922a7a79879fba7011503bf842dedc64e4315c13e0228` 与 API 一致；仅两个预期 APK。CI 归档保留期 7 天，本地留存 `checks/free-apks-52887728539.zip`。CI 和本机产物摘要可能不同，不能混用 Debug 证书。最终文档另触发一次 main 构建，精确 SHA 和运行结果按 [交付状态](TASK_STATE.md) 查询。

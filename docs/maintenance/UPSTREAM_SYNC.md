@@ -2,12 +2,12 @@
 
 |对象|分支 / 位置|SHA|
 |---|---|---|
-|本地与 origin 默认分支|main|`8cea53adbc97cea0f47d42791d919f90f6be5507`|
+|同步前本地与 origin 默认分支|main|`8cea53adbc97cea0f47d42791d919f90f6be5507`|
 |本地与远端备份|backup/pre-sync-20261231-0053|`8cea53adbc97cea0f47d42791d919f90f6be5507`|
 |共同祖先|merge-base|`cde0328428e004471a273080bb8d0baff19a44e3`|
 |upstream 默认分支|main（v1.7.6）|`7c5116a266c5fb1d81c77e8b25a3aaba97717349`|
 
-origin 为 zhihengdu/kail_location，upstream 为 noellegazelle6/kail_location。先检查原仓库 304 个提交和工作树，历史路径与常见私钥/token 模式检查未发现私钥文件；已有上游 `app/google-services.json` 客户端配置，非本次新增，不用于独立版。此检查非完整安全审计。原工作区、索引及未跟踪均空，main 与远端相同，无须快照。备份只为 origin 现有提交新增引用；第一次 zsh refspec 展开错误未推送，修正后 `git ls-remote` 验证一致。`git fetch origin`、`git fetch upstream --tags`、`git ls-remote --symref ... HEAD` 和 `git remote set-head ... -a` 验证默认分支；`git rev-list --left-right --count` 为 1 / 17。新工作树直接从上游 SHA 开分支，不合并旧 main。
+origin 为 zhihengdu/kail_location，upstream 为 noellegazelle6/kail_location。先检查原仓库 304 个提交和工作树，历史路径与常见私钥/token 模式检查未发现私钥文件；已有上游 `app/google-services.json` 客户端配置，非本次新增，不用于独立版。此检查非完整安全审计。原工作区、索引及未跟踪均空，main 与远端相同，无须快照。备份只为 origin 现有提交新增引用；第一次 zsh refspec 展开错误未推送，修正后 `git ls-remote` 验证一致。`git fetch origin`、`git fetch upstream --tags`、`git ls-remote --symref ... HEAD` 和 `git remote set-head ... -a` 验证默认分支；`git rev-list --left-right --count` 为 1 / 17。新工作树最初直接从上游 SHA 开分支，旧 main 历史在交付时单独整合。
 
 ## 完整增量（祖先 → 两端）
 
@@ -39,9 +39,9 @@ origin 为 zhihengdu/kail_location，upstream 为 noellegazelle6/kail_location�
 
 无 gitlink / Git 子模块。上游根 Gradle `:app` → `:NewBlackbox:Bcore`（Android library，ndk-build）→ `:NewBlackbox:black-reflection` 与注解处理器 `:NewBlackbox:compiler`，后者也依赖 black-reflection；NewBlackbox 目录为随仓库提供的源码。`KailLocationXposed/` 有自己的 settings、wrapper、`:app`，不是根子项目；它与原应用有运行期关联，并非独立版依赖。原主项目含 CMake、预编译地图 SDK、Room/KSP、Firebase、Compose。新增提交文件名及高置信度私钥模式检查未发现新签名材料。下轮从本次固定 SHA 比较，不能把当前 fork HEAD 或标签当新 merge-base 的替代品。
 
-## 交付分支和下次同步
+## 交付分支和合并结果
 
-- 本轮基线始终为 `7c5116a266c5fb1d81c77e8b25a3aaba97717349`。`git diff 7c5116a..HEAD -- app KailLocationXposed NewBlackbox` 应为空；复核独立改动用 `git diff --stat 7c5116a..HEAD`。`git diff --stat main..HEAD` 是两个端点实际内容的差异，含上游 17 个提交和旧端独有定制的取舍；`git diff main...HEAD` 从共同祖先算，不等于端点差异。`git log --left-right --cherry-pick --oneline main...HEAD` 可逐个核对分叉。
-- 开发分支不是旧 main 的快进后继。不能直接用 main 的既有 PR 合并结果代替此次验证的树。若日后经授权要合入，先在单独集成分支审阅对两个端点的差异，重点检查 `.gitignore`、README、旧用量及原生校验、资产、构建图与 CI 的分支条件；不把旧端商业或原生变更重新带进目标，再完整回归。此次不改 main、不发布、不推标签。旧版随时可从现有备份只读查看，无需重建。
-- **仅下一次明确要求更新上游时**，先核对工作树/未提交文件、远端、备份和既有固定点，再查询 upstream 默认分支并 fetch，记录新旧完整 SHA。若相同则停止同步；若旧点不是新点的祖先，先人工审查历史改写；否则逐条检查 `git log --reverse --oneline <old>..<new>`、`git diff --stat <old>..<new>`，重点审查两处共享目录、Wrapper、版本目录和权限/依赖变化。
-- 新一轮用隔离分支集成，保留独立入口、只读兼容、许可和构建边界；更新固定点、工作流分支与文档，重跑 README 的构建、成品检查及设备回归后才可推送。不在本轮回放既有 upstream commit，不对 main 做 reset、rebase 或强制推送。
+1. 交接时旧 main 与 `bde5ea250091294aa00ff535561bc36e69b52091` 的共同祖先为 `cde0328`，左右差异 1 / 27（17 个上游提交、10 个 fork 提交）。`a4a2a824a2987ff23a3ea5154ee208f7de79ebc5` 在开发端合入旧 main 的历史，保留审核过的新版树。详见 [五项取舍](CUSTOM_CHANGES.md)。
+2. 最后补齐 CI、README 和交付检查点，清理上游教程一处空行尾空格。开发头 `77525d07027299e108566e104a866561dca05ee9` 与旧 main 左右差异 0 / 29，实际端点 141 个文件变化。`git diff 7c5116a 77525d0 -- app KailLocationXposed NewBlackbox` 为空；`git diff --check 8cea53a 77525d0` 通过。
+3. [同仓 PR #1](https://github.com/zhihengdu/kail_location/pull/1) 预合并 `9d35cef15b6dfe135fa3ee5713430c871da88811` 与正式 Merge Commit `9fb761efac878d4723a013414ee84d8231bb8f30` 不同，但二者的树及父提交一致；`git diff --exit-code 77525d0 9fb761e` 退出 0。上游固定点、旧 main 和开发头均为正式合并祖先，备份不动。
+4. 最终文档只更新 `docs/maintenance/`。对照真实旧版用 `git diff --stat backup/pre-sync-20261231-0053 9fb761e`；对照本轮上游用 `git diff --stat 7c5116a 9fb761e`。不要将临时分支名作为长期基线。末次文档提交及清理核验见 [状态](TASK_STATE.md)，新一轮流程见 [下次同步](NEXT_UPSTREAM_SYNC.md)。

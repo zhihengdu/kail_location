@@ -1,6 +1,6 @@
 # 旧版定制迁移
 
-`git diff --stat cde0328 8cea53a` 只改以下五个文件。共同 Commit 为 `8cea53adbc97cea0f47d42791d919f90f6be5507`；A 原样需求、B 重做、C 上游已解决、D 已不存在、E 无关、F 涉及安全/外部授权。没有 C/D 类。状态针对新实现，不代表真机验证。
+`git diff --stat cde0328 8cea53a` 只改以下五个文件。原定制提交为 `8cea53adbc97cea0f47d42791d919f90f6be5507`；A 原样需求、B 重做、C 上游已解决、D 已不存在、E 无关、F 涉及安全/外部授权。没有 C/D 类。状态针对新实现，不代表真机验证。
 
 |编号/类|旧需求与路径（均为 8cea53a）|新版位置及策略|必要性 / 状态 / 验证|
 |---|---|---|---|
@@ -15,3 +15,5 @@
 ## 交付时逐项整合
 
 `a4a2a824a2987ff23a3ea5154ee208f7de79ebc5` 在开发端合入旧 `origin/main` 的历史。C01/C02/C03 冲突：保留已涵盖旧忽略规则的扩展列表、独立版签名说明和固定上游资产。C04/C05 虽自动合并，仍会把旧校验及用量修改带回，已分别核对并保留上游原文。独立版继续通过独立构建图提供本地功能，不修改外部授权。`git rev-parse a4a2a82^{tree} bde5ea2^{tree}` 两者均为 `44a838c9216807dba9629f56f7a3030d45a31813`。原五项定制的完整历史仍在旧备份。
+
+[PR #1](https://github.com/zhihengdu/kail_location/pull/1) 合并后，`git diff --exit-code 7c5116a 9fb761e -- app KailLocationXposed NewBlackbox` 为 0，独立版项目和脚本与本地重建时一致。还原旧版本请先只读查看 `backup/pre-sync-20261231-0053`，不要重置或覆盖 main。
